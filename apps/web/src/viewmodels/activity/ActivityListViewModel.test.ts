@@ -22,17 +22,17 @@ import {
 } from "matrix-js-sdk/src/matrix";
 import { createTestClient, mkEvent } from "test-utils";
 
-import { NotificationListViewModel } from "./NotificationListViewModel";
+import { ActivityListViewModel } from "./ActivityListViewModel";
 import defaultDispatcher from "../../dispatcher/dispatcher";
 import { Action } from "../../dispatcher/actions";
 import DMRoomMap from "../../utils/DMRoomMap";
 
 const ME = "@me:server";
 
-describe("NotificationListViewModel", () => {
+describe("ActivityListViewModel", () => {
     let client: MatrixClient;
     let timelineSet: EventTimelineSet;
-    let vm: NotificationListViewModel;
+    let vm: ActivityListViewModel;
     let authedRequest: Mock;
     /** Events of each fake room, by room id then event id */
     let roomEvents: Map<string, Map<string, MatrixEvent>>;
@@ -132,7 +132,7 @@ describe("NotificationListViewModel", () => {
         DMRoomMap.setShared({
             getUserIdForRoomId: (roomId: string) => (roomId === "!dm:server" ? "@alice:server" : undefined),
         } as unknown as DMRoomMap);
-        vm = new NotificationListViewModel({ client });
+        vm = new ActivityListViewModel({ client });
     });
 
     afterEach(() => {
@@ -160,7 +160,7 @@ describe("NotificationListViewModel", () => {
                 },
             ],
         });
-        vm = new NotificationListViewModel({ client });
+        vm = new ActivityListViewModel({ client });
         expect(authedRequest).toHaveBeenLastCalledWith("GET", "/notifications", { limit: "20" });
         await vi.waitFor(() => expect(vm.getSnapshot().isLoading).toBe(false));
         expect(vm.getSnapshot().items).toEqual([
@@ -211,7 +211,7 @@ describe("NotificationListViewModel", () => {
 
         // Reactions already loaded when the list opens
         vm.dispose();
-        vm = new NotificationListViewModel({ client });
+        vm = new ActivityListViewModel({ client });
         expect(vm.getSnapshot().items.map((i) => i.id)).toEqual(["$3"]);
     });
 

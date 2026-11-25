@@ -451,6 +451,7 @@
     "common": {
         "access_token": "Access Token",
         "accessibility": "Accessibility",
+        "activity": "Activity",
         "advanced": "Advanced",
         "all_chats": "All Chats",
         "analytics": "Analytics",

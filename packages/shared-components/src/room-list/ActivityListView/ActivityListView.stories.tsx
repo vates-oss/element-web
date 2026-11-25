@@ -10,17 +10,17 @@ import { fn } from "storybook/test";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
-    NotificationListView,
-    type NotificationListItem,
-    type NotificationListViewActions,
-    type NotificationListViewSnapshot,
-} from "./NotificationListView";
+    ActivityListView,
+    type ActivityListItem,
+    type ActivityListViewActions,
+    type ActivityListViewSnapshot,
+} from "./ActivityListView";
 import { useMockedViewModel } from "../../core/viewmodel";
 import { withViewDocs } from "../../../.storybook/withViewDocs";
 
-type NotificationListProps = NotificationListViewSnapshot & NotificationListViewActions;
+type ActivityListProps = ActivityListViewSnapshot & ActivityListViewActions;
 
-const renderAvatar = (item: NotificationListItem): JSX.Element => (
+const renderAvatar = (item: ActivityListItem): JSX.Element => (
     <div
         style={{
             width: 32,
@@ -35,24 +35,24 @@ const renderAvatar = (item: NotificationListItem): JSX.Element => (
     </div>
 );
 
-const NotificationListViewWrapperImpl = ({
+const ActivityListViewWrapperImpl = ({
     onItemClick,
     loadMore,
     onToggleFilter,
     ...rest
-}: NotificationListProps): JSX.Element => {
+}: ActivityListProps): JSX.Element => {
     const vm = useMockedViewModel(rest, { onItemClick, loadMore, onToggleFilter });
     return (
         <div style={{ height: "400px", width: "320px", display: "flex" }}>
-            <NotificationListView vm={vm} renderAvatar={renderAvatar} />
+            <ActivityListView vm={vm} renderAvatar={renderAvatar} />
         </div>
     );
 };
-const NotificationListViewWrapper = withViewDocs(NotificationListViewWrapperImpl, NotificationListView);
+const ActivityListViewWrapper = withViewDocs(ActivityListViewWrapperImpl, ActivityListView);
 
 const meta = {
-    title: "Room List/NotificationListView",
-    component: NotificationListViewWrapper,
+    title: "Room List/ActivityListView",
+    component: ActivityListViewWrapper,
     tags: ["autodocs"],
     args: {
         isLoading: false,
@@ -128,7 +128,7 @@ const meta = {
         loadMore: fn(),
         onToggleFilter: fn(),
     },
-} satisfies Meta<typeof NotificationListViewWrapper>;
+} satisfies Meta<typeof ActivityListViewWrapper>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

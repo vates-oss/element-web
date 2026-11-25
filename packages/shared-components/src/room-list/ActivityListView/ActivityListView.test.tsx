@@ -10,11 +10,11 @@ import { render, screen, within } from "@test-utils";
 import { describe, it, expect } from "vitest";
 import React from "react";
 
-import * as stories from "./NotificationListView.stories";
+import * as stories from "./ActivityListView.stories";
 
 const { Default, Filtered, Empty } = composeStories(stories);
 
-describe("NotificationListView", () => {
+describe("ActivityListView", () => {
     it("calls onItemClick with the id of the notification", async () => {
         render(<Default />);
         (await screen.findByRole("option", { name: /See you tomorrow/ })).click();
@@ -38,7 +38,7 @@ describe("NotificationListView", () => {
 
     it("toggles a filter", () => {
         render(<Filtered />);
-        const filters = screen.getByRole("listbox", { name: "Notification filters" });
+        const filters = screen.getByRole("listbox", { name: "Activity filters" });
         expect(within(filters).getByRole("option", { name: "Mentions" })).toHaveAttribute("aria-selected", "true");
         within(filters).getByRole("option", { name: "Reactions" }).click();
         expect(Filtered.args?.onToggleFilter).toHaveBeenCalledWith("reactions");

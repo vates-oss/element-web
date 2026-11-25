@@ -65,15 +65,15 @@ import { ModuleApi } from "../../modules/Api.ts";
 
 const ACTIVE_SPACE_LS_KEY = "mx_active_space";
 
-const metaSpaceOrder: MetaSpace[] = [MetaSpace.Home, MetaSpace.Notifications, MetaSpace.Orphans, MetaSpace.VideoRooms];
+const metaSpaceOrder: MetaSpace[] = [MetaSpace.Home, MetaSpace.Activity, MetaSpace.Orphans, MetaSpace.VideoRooms];
 
 /**
- * The enabled meta spaces, in order. The notifications meta space follows its labs flag rather than the sidebar setting.
+ * The enabled meta spaces, in order. The activity meta space follows its labs flag rather than the sidebar setting.
  */
 const getEnabledMetaSpaces = (): MetaSpace[] => {
     const enabled = SettingsStore.getValue("Spaces.enabledMetaSpaces");
     return metaSpaceOrder.filter((k) =>
-        k === MetaSpace.Notifications ? SettingsStore.getValue("feature_notifications") : enabled[k],
+        k === MetaSpace.Activity ? SettingsStore.getValue("feature_notifications") : enabled[k],
     );
 };
 
@@ -450,9 +450,9 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
         if (space === MetaSpace.Home && this.allRoomsInHome) {
             return true;
         }
-        if (space === MetaSpace.Notifications) {
-            // Rooms are opened from the notification list: don't switch away from it
-            return this.enabledMetaSpaces.includes(MetaSpace.Notifications);
+        if (space === MetaSpace.Activity) {
+            // Rooms are opened from the activity list: don't switch away from it
+            return this.enabledMetaSpaces.includes(MetaSpace.Activity);
         }
         if (space === MetaSpace.VideoRooms) {
             return !!this.matrixClient?.getRoom(roomId)?.isCallRoom();
@@ -1265,8 +1265,8 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
 
                             // if a metaspace currently being viewed was removed, go to another one
                             if (isMetaSpace(this.activeSpace) && !enabledMetaSpaces.includes(this.activeSpace)) {
-                                // The notifications meta space contains no room, so it must be left explicitly
-                                if (this.activeSpace === MetaSpace.Notifications) {
+                                // The activity meta space contains no room, so it must be left explicitly
+                                if (this.activeSpace === MetaSpace.Activity) {
                                     this.goToFirstSpace();
                                 }
                                 this.switchSpaceIfNeeded();

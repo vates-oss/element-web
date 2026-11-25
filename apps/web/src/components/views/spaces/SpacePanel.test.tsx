@@ -166,18 +166,18 @@ describe("<SpacePanel />", () => {
         spySettingsStore.mockRestore();
     });
 
-    it("should show the notifications metaspace under Home and select it on click", () => {
-        sdkContext.spaceStore.enabledMetaSpaces.splice(0, Infinity, MetaSpace.Home, MetaSpace.Notifications);
+    it("should show the activity metaspace under Home and select it on click", () => {
+        sdkContext.spaceStore.enabledMetaSpaces.splice(0, Infinity, MetaSpace.Home, MetaSpace.Activity);
         render(<SpacePanel />);
 
         const tree = screen.getByRole("tree", { name: "Spaces" });
         const labels = within(tree)
-            .getAllByRole("button", { name: /^(Home|Notifications)$/ })
+            .getAllByRole("button", { name: /^(Home|Activity)$/ })
             .map((button) => button.getAttribute("aria-label"));
-        expect(labels).toEqual(["Home", "Notifications"]);
+        expect(labels).toEqual(["Home", "Activity"]);
 
-        fireEvent.click(within(tree).getByRole("button", { name: "Notifications" }));
-        expect(sdkContext.spaceStore.setActiveSpace).toHaveBeenCalledWith(MetaSpace.Notifications);
+        fireEvent.click(within(tree).getByRole("button", { name: "Activity" }));
+        expect(sdkContext.spaceStore.setActiveSpace).toHaveBeenCalledWith(MetaSpace.Activity);
     });
 
     describe("create new space button", () => {

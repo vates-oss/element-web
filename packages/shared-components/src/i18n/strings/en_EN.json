@@ -197,57 +197,16 @@
             "video_call": "Open room %(roomName)s, video call in progress.",
             "voice_call": "Open room %(roomName)s, voice call in progress."
         },
-        "appearance": "Appearance",
-        "chat_moved": "Chat moved",
-        "collapse_all_sections": "Collapse all sections",
-        "collapse_filters": "Collapse filter list",
-        "empty": {
-            "no_chats": "No chats yet",
-            "no_chats_description": "Get started by messaging someone or by creating a room",
-            "no_chats_description_no_room_rights": "Get started by messaging someone",
-            "no_invites": "You don't have any unread invites",
-            "no_mentions": "You don't have any unread mentions",
-            "no_people": "You don’t have direct chats with anyone yet",
-            "no_people_description": "You can deselect filters in order to see your other chats",
-            "no_rooms": "You’re not in any room yet",
-            "no_rooms_description": "You can deselect filters in order to see your other chats",
-            "no_unread": "Congrats! You don’t have any unread messages",
-            "show_activity": "See all activity",
-            "show_chats": "Show all chats"
-        },
-        "expand_all_sections": "Expand all sections",
-        "expand_filters": "Expand filter list",
-        "filters": {
-            "favourite": "Favourites",
-            "invites": "Invites",
-            "low_priority": "Low priority",
-            "mentions": "Mentions",
-            "people": "People",
-            "rooms": "Rooms",
-            "unread": "Unread"
-        },
-        "list_title": "Room list",
-        "more_options": {
-            "copy_link": "Copy link",
-            "favourited": "Favourited",
-            "leave_room": "Leave room",
-            "low_priority": "Low priority",
-            "mark_read": "Mark as read",
-            "mark_unread": "Mark as unread",
-            "move_to_section": "Move to",
-            "remove_from_section": "Remove from section"
-        },
-        "notification_options": "Notification options",
-        "notifications_view": {
-            "empty_description": "You have no visible notifications.",
+        "activity_view": {
+            "empty_description": "You have no activity.",
             "empty_heading": "You're all caught up",
             "filters": {
                 "reactions": "Reactions",
                 "replies": "Replies",
                 "threads": "Threads"
             },
-            "filters_label": "Notification filters",
-            "list_title": "Notification list",
+            "filters_label": "Activity filters",
+            "list_title": "Activity list",
             "title": {
                 "mention": {
                     "one": "%(sender)s mentioned you in %(room)s",
@@ -292,6 +251,47 @@
             },
             "unread": "Unread"
         },
+        "appearance": "Appearance",
+        "chat_moved": "Chat moved",
+        "collapse_all_sections": "Collapse all sections",
+        "collapse_filters": "Collapse filter list",
+        "empty": {
+            "no_chats": "No chats yet",
+            "no_chats_description": "Get started by messaging someone or by creating a room",
+            "no_chats_description_no_room_rights": "Get started by messaging someone",
+            "no_invites": "You don't have any unread invites",
+            "no_mentions": "You don't have any unread mentions",
+            "no_people": "You don’t have direct chats with anyone yet",
+            "no_people_description": "You can deselect filters in order to see your other chats",
+            "no_rooms": "You’re not in any room yet",
+            "no_rooms_description": "You can deselect filters in order to see your other chats",
+            "no_unread": "Congrats! You don’t have any unread messages",
+            "show_activity": "See all activity",
+            "show_chats": "Show all chats"
+        },
+        "expand_all_sections": "Expand all sections",
+        "expand_filters": "Expand filter list",
+        "filters": {
+            "favourite": "Favourites",
+            "invites": "Invites",
+            "low_priority": "Low priority",
+            "mentions": "Mentions",
+            "people": "People",
+            "rooms": "Rooms",
+            "unread": "Unread"
+        },
+        "list_title": "Room list",
+        "more_options": {
+            "copy_link": "Copy link",
+            "favourited": "Favourited",
+            "leave_room": "Leave room",
+            "low_priority": "Low priority",
+            "mark_read": "Mark as read",
+            "mark_unread": "Mark as unread",
+            "move_to_section": "Move to",
+            "remove_from_section": "Remove from section"
+        },
+        "notification_options": "Notification options",
         "open_space_menu": "Open space menu",
         "primary_filters": "Room list filters",
         "room": {

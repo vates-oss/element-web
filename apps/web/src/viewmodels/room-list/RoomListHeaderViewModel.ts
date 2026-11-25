@@ -341,7 +341,7 @@ function computeHeaderSpaceState(
 
     return {
         title,
-        isNotificationsViewActive: spaceStore.activeSpace === MetaSpace.Notifications,
+        isActivityViewActive: spaceStore.activeSpace === MetaSpace.Activity,
         canCreateRoom,
         canCreateVideoRoom,
         displaySpaceMenu,

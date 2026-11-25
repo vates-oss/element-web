@@ -7,25 +7,25 @@
 
 import React, { useCallback, type JSX, type ReactNode } from "react";
 import {
-    type NotificationListItem,
-    NotificationListView as SharedNotificationListView,
+    type ActivityListItem,
+    ActivityListView as SharedActivityListView,
     useCreateAutoDisposedViewModel,
 } from "@element-hq/web-shared-components";
 
 import { useMatrixClientContext } from "../../../../contexts/MatrixClientContext";
 import MemberAvatar from "../../avatars/MemberAvatar";
-import { NotificationListViewModel } from "../../../../viewmodels/notifications/NotificationListViewModel";
+import { ActivityListViewModel } from "../../../../viewmodels/activity/ActivityListViewModel";
 
 /**
- * The notification list, displayed in the left panel instead of the room list.
+ * The activity list, displayed in the left panel instead of the room list.
  */
-export function NotificationListView(): JSX.Element {
+export function ActivityListView(): JSX.Element {
     const client = useMatrixClientContext();
-    const vm = useCreateAutoDisposedViewModel(() => new NotificationListViewModel({ client }));
+    const vm = useCreateAutoDisposedViewModel(() => new ActivityListViewModel({ client }));
 
     // The sender, as in an activity inbox; the room is named in the title of the notification
     const renderAvatar = useCallback(
-        (item: NotificationListItem): ReactNode => (
+        (item: ActivityListItem): ReactNode => (
             <MemberAvatar
                 member={client.getRoom(item.roomId)?.getMember(item.senderId) ?? null}
                 fallbackUserId={item.senderId}
@@ -35,5 +35,5 @@ export function NotificationListView(): JSX.Element {
         [client],
     );
 
-    return <SharedNotificationListView vm={vm} renderAvatar={renderAvatar} />;
+    return <SharedActivityListView vm={vm} renderAvatar={renderAvatar} />;
 }

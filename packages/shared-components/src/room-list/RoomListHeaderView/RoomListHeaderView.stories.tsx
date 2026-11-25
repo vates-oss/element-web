@@ -104,10 +104,10 @@ export const LongTitle: Story = {
     },
 };
 
-export const NotificationsView: Story = {
+export const ActivityView: Story = {
     args: {
-        title: "Notifications",
-        isNotificationsViewActive: true,
+        title: "Activity",
+        isActivityViewActive: true,
         collapseSections: "collapse",
     },
 };

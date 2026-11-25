@@ -12,7 +12,7 @@ import React from "react";
 
 import * as stories from "./RoomListHeaderView.stories";
 
-const { Default, NoSpaceMenu, CollapseSections, ExpandSections, NotificationsView } = composeStories(stories);
+const { Default, NoSpaceMenu, CollapseSections, ExpandSections, ActivityView } = composeStories(stories);
 
 describe("RoomListHeaderView", () => {
     it("renders the default state", () => {
@@ -42,8 +42,8 @@ describe("RoomListHeaderView", () => {
         expect(CollapseSections.args?.collapseOrExpandSections).toHaveBeenCalled();
     });
 
-    it("hides the room list options in the notifications view", () => {
-        const { queryByRole } = render(<NotificationsView />);
+    it("hides the room list options in the activity view", () => {
+        const { queryByRole } = render(<ActivityView />);
         expect(queryByRole("button", { name: "Room Options" })).toBeNull();
         expect(queryByRole("button", { name: "Collapse all sections" })).toBeNull();
     });

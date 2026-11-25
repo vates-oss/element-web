@@ -19,22 +19,22 @@ import { GenericPlaceholder } from "../RoomListView/RoomListEmptyStateView";
 import listStyles from "../RoomListView/RoomListView.module.css";
 import virtualizedListStyles from "../VirtualizedRoomListView/VirtualizedRoomListView.module.css";
 import itemStyles from "../VirtualizedRoomListView/RoomListItemWrapper/RoomListItemView/RoomListItemView.module.css";
-import styles from "./NotificationListView.module.css";
+import styles from "./ActivityListView.module.css";
 
 /**
  * What a notification is about, from the most to the least specific: it decides the title and badge of the row.
  */
-export type NotificationKind = "reaction" | "mention" | "reply" | "thread" | "message";
+export type ActivityKind = "reaction" | "mention" | "reply" | "thread" | "message";
 
 /**
- * The filters of the notification list. Without an active filter, every notification is shown.
+ * The filters of the activity list. Without an active filter, every notification is shown.
  */
-export type NotificationFilterId = "unread" | "mentions" | "threads" | "replies" | "reactions";
+export type ActivityFilterId = "unread" | "mentions" | "threads" | "replies" | "reactions";
 
 /**
- * A row of the notification list: an event, or consecutive events of the same kind from one sender in a room.
+ * A row of the activity list: an event, or consecutive events of the same kind from one sender in a room.
  */
-export interface NotificationListItem {
+export interface ActivityListItem {
     /** Unique id of the notification, the id of the oldest event of the group */
     id: string;
     /** The room the events belong to */
@@ -48,7 +48,7 @@ export interface NotificationListItem {
     /** The display name of the sender */
     senderName: string;
     /** What the notification is about */
-    kind: NotificationKind;
+    kind: ActivityKind;
     /** For reactions, the reaction key, usually an emoji */
     reaction?: string;
     /** Text preview of the newest event; for reactions, of the message reacted to */
@@ -61,77 +61,77 @@ export interface NotificationListItem {
     count: number;
 }
 
-export interface NotificationListViewSnapshot {
+export interface ActivityListViewSnapshot {
     /** Notifications matching the active filter, newest first */
-    items: NotificationListItem[];
+    items: ActivityListItem[];
     /** Whether notifications are being fetched from the server */
     isLoading: boolean;
     /** The active filter, if any */
-    activeFilterId?: NotificationFilterId;
+    activeFilterId?: ActivityFilterId;
 }
 
-export interface NotificationListViewActions {
+export interface ActivityListViewActions {
     /** Called when a notification is clicked */
     onItemClick: (id: string) => void;
     /** Called when the end of the list is reached, to fetch older notifications */
     loadMore: () => void;
     /** Called when a filter is clicked: selects it, or clears it if it was already selected */
-    onToggleFilter: (filterId: NotificationFilterId) => void;
+    onToggleFilter: (filterId: ActivityFilterId) => void;
 }
 
 /**
- * The view model for {@link NotificationListView}.
+ * The view model for {@link ActivityListView}.
  */
-export type NotificationListViewModel = ViewModel<NotificationListViewSnapshot, NotificationListViewActions>;
+export type ActivityListViewModel = ViewModel<ActivityListViewSnapshot, ActivityListViewActions>;
 
-export interface NotificationListViewProps {
+export interface ActivityListViewProps {
     /** The view model */
-    vm: NotificationListViewModel;
+    vm: ActivityListViewModel;
     /** Render function for the avatar of the sender of a notification */
-    renderAvatar: (item: NotificationListItem) => ReactNode;
+    renderAvatar: (item: ActivityListItem) => ReactNode;
     /** Optional callback for keyboard events on the list */
     onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
 }
 
-const FILTER_IDS: NotificationFilterId[] = ["unread", "mentions", "threads", "replies", "reactions"];
+const FILTER_IDS: ActivityFilterId[] = ["unread", "mentions", "threads", "replies", "reactions"];
 
-const filterLabel = (filterId: NotificationFilterId): string => {
+const filterLabel = (filterId: ActivityFilterId): string => {
     switch (filterId) {
         case "unread":
             return _t("room_list|filters|unread");
         case "mentions":
             return _t("room_list|filters|mentions");
         case "threads":
-            return _t("room_list|notifications_view|filters|threads");
+            return _t("room_list|activity_view|filters|threads");
         case "replies":
-            return _t("room_list|notifications_view|filters|replies");
+            return _t("room_list|activity_view|filters|replies");
         case "reactions":
-            return _t("room_list|notifications_view|filters|reactions");
+            return _t("room_list|activity_view|filters|reactions");
     }
 };
 
-const TITLES: Record<NotificationKind, TranslationKey> = {
-    reaction: _td("room_list|notifications_view|title|reaction"),
-    mention: _td("room_list|notifications_view|title|mention"),
-    reply: _td("room_list|notifications_view|title|reply"),
-    thread: _td("room_list|notifications_view|title|thread"),
-    message: _td("room_list|notifications_view|title|message"),
+const TITLES: Record<ActivityKind, TranslationKey> = {
+    reaction: _td("room_list|activity_view|title|reaction"),
+    mention: _td("room_list|activity_view|title|mention"),
+    reply: _td("room_list|activity_view|title|reply"),
+    thread: _td("room_list|activity_view|title|thread"),
+    message: _td("room_list|activity_view|title|message"),
 };
 
 /** In direct messages, the room is named after the sender: don't repeat it. */
-const DIRECT_TITLES: Record<NotificationKind, TranslationKey> = {
-    reaction: _td("room_list|notifications_view|title|reaction_direct"),
-    mention: _td("room_list|notifications_view|title|mention_direct"),
-    reply: _td("room_list|notifications_view|title|reply_direct"),
-    thread: _td("room_list|notifications_view|title|thread_direct"),
-    message: _td("room_list|notifications_view|title|message_direct"),
+const DIRECT_TITLES: Record<ActivityKind, TranslationKey> = {
+    reaction: _td("room_list|activity_view|title|reaction_direct"),
+    mention: _td("room_list|activity_view|title|mention_direct"),
+    reply: _td("room_list|activity_view|title|reply_direct"),
+    thread: _td("room_list|activity_view|title|thread_direct"),
+    message: _td("room_list|activity_view|title|message_direct"),
 };
 
 /**
  * The title of a row, e.g. "**Alice** mentioned you in **Design**", or "**Alice** mentioned you 3 times in
  * **Design**" for a group of notifications.
  */
-const getTitle = (item: NotificationListItem): ReactNode =>
+const getTitle = (item: ActivityListItem): ReactNode =>
     _t((item.isDirect ? DIRECT_TITLES : TITLES)[item.kind], {
         count: item.count,
         sender: <strong>{item.senderName}</strong>,
@@ -142,7 +142,7 @@ const getTitle = (item: NotificationListItem): ReactNode =>
 /**
  * The small badge on the avatar telling the kind of notification at a glance.
  */
-const KindBadge = ({ item }: { item: NotificationListItem }): JSX.Element | null => {
+const KindBadge = ({ item }: { item: ActivityListItem }): JSX.Element | null => {
     switch (item.kind) {
         case "reaction":
             return <span className={classNames(styles.badge, styles.reactionBadge)}>{item.reaction}</span>;
@@ -157,25 +157,25 @@ const KindBadge = ({ item }: { item: NotificationListItem }): JSX.Element | null
     }
 };
 
-const getItemKey = (item: NotificationListItem): string => item.id;
+const getItemKey = (item: ActivityListItem): string => item.id;
 const isItemFocusable = (): boolean => true;
 
 /**
  * An activity inbox: notifications, newest first, which can be filtered by kind or by read state.
  */
-export function NotificationListView({ vm, renderAvatar, onKeyDown }: NotificationListViewProps): JSX.Element {
+export function ActivityListView({ vm, renderAvatar, onKeyDown }: ActivityListViewProps): JSX.Element {
     const { items, isLoading, activeFilterId } = useViewModel(vm);
 
     const getItemComponent = useCallback(
         (
             index: number,
-            item: NotificationListItem,
+            item: ActivityListItem,
             context: VirtualizedListContext<undefined>,
-            onFocus: (item: NotificationListItem, e: React.FocusEvent) => void,
+            onFocus: (item: ActivityListItem, e: React.FocusEvent) => void,
         ): JSX.Element => {
             const isRovingItem = item.id === context.tabIndexKey;
             return (
-                <NotificationListItemView
+                <ActivityListItemView
                     item={item}
                     isFocused={isRovingItem && context.focused}
                     tabIndex={isRovingItem ? 0 : -1}
@@ -196,8 +196,8 @@ export function NotificationListView({ vm, renderAvatar, onKeyDown }: Notificati
     } else if (items.length === 0) {
         body = (
             <GenericPlaceholder
-                title={_t("room_list|notifications_view|empty_heading")}
-                description={_t("room_list|notifications_view|empty_description")}
+                title={_t("room_list|activity_view|empty_heading")}
+                description={_t("room_list|activity_view|empty_description")}
             />
         );
     } else {
@@ -210,8 +210,8 @@ export function NotificationListView({ vm, renderAvatar, onKeyDown }: Notificati
                 endReached={vm.loadMore}
                 onKeyDown={onKeyDown}
                 role="listbox"
-                aria-label={_t("room_list|notifications_view|list_title")}
-                data-testid="notification-list"
+                aria-label={_t("room_list|activity_view|list_title")}
+                data-testid="activity-list"
                 className={virtualizedListStyles.roomList}
             />
         );
@@ -221,7 +221,7 @@ export function NotificationListView({ vm, renderAvatar, onKeyDown }: Notificati
         <Flex direction="column" align="stretch" className={styles.root}>
             <Flex
                 role="listbox"
-                aria-label={_t("room_list|notifications_view|filters_label")}
+                aria-label={_t("room_list|activity_view|filters_label")}
                 className={styles.filters}
                 align="center"
                 gap="var(--cpd-space-2x)"
@@ -246,18 +246,18 @@ export function NotificationListView({ vm, renderAvatar, onKeyDown }: Notificati
     );
 }
 
-interface NotificationListItemViewProps {
-    item: NotificationListItem;
+interface ActivityListItemViewProps {
+    item: ActivityListItem;
     isFocused: boolean;
     tabIndex: number;
     isFirstItem: boolean;
     isLastItem: boolean;
-    renderAvatar: (item: NotificationListItem) => ReactNode;
+    renderAvatar: (item: ActivityListItem) => ReactNode;
     onClick: () => void;
     onFocus: (e: React.FocusEvent) => void;
 }
 
-function NotificationListItemView({
+function ActivityListItemView({
     item,
     isFocused,
     tabIndex,
@@ -266,7 +266,7 @@ function NotificationListItemView({
     renderAvatar,
     onClick,
     onFocus,
-}: NotificationListItemViewProps): JSX.Element {
+}: ActivityListItemViewProps): JSX.Element {
     const ref = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         if (isFocused) ref.current?.focus({ preventScroll: true });
@@ -307,7 +307,7 @@ function NotificationListItemView({
                                 <span
                                     className={styles.unreadDot}
                                     role="img"
-                                    aria-label={_t("room_list|notifications_view|unread")}
+                                    aria-label={_t("room_list|activity_view|unread")}
                                 />
                             )}
                         </Flex>

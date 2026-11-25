@@ -22,10 +22,10 @@ import { logger } from "matrix-js-sdk/src/logger";
 import { noUnsafeEventProps } from "matrix-js-sdk/src/utils";
 import {
     BaseViewModel,
-    type NotificationFilterId,
-    type NotificationListItem,
-    type NotificationListViewModel as NotificationListViewModelInterface,
-    type NotificationListViewSnapshot,
+    type ActivityFilterId,
+    type ActivityListItem,
+    type ActivityListViewModel as ActivityListViewModelInterface,
+    type ActivityListViewSnapshot,
 } from "@element-hq/web-shared-components";
 
 import defaultDispatcher from "../../dispatcher/dispatcher";
@@ -36,12 +36,7 @@ import { getSenderName } from "../../stores/message-preview/previews/utils";
 import { formatRelativeTime } from "../../DateUtils";
 import SettingsStore from "../../settings/SettingsStore";
 import DMRoomMap from "../../utils/DMRoomMap";
-import {
-    type ClassifiedNotification,
-    classifyNotification,
-    getReactionTarget,
-    matchesFilter,
-} from "./classifyNotification";
+import { type ClassifiedActivity, classifyActivity, getReactionTarget, matchesFilter } from "./classifyActivity";
 
 const PAGE_SIZE = 20;
 
@@ -51,22 +46,22 @@ export interface Props {
 }
 
 /**
- * View model for the notification list, an activity inbox. It shows:
+ * View model for the activity list, an activity inbox. It shows:
  * - the events of the client's notification timeline set, fed live by the Notifier and back-paginated from
  *   /notifications;
  * - reactions to the user's messages, which never notify (`.m.rule.reaction`): they are collected from the loaded
  *   room timelines and from sync.
  */
-export class NotificationListViewModel
-    extends BaseViewModel<NotificationListViewSnapshot, Props>
-    implements NotificationListViewModelInterface
+export class ActivityListViewModel
+    extends BaseViewModel<ActivityListViewSnapshot, Props>
+    implements ActivityListViewModelInterface
 {
     private readonly timelineSet: EventTimelineSet | null;
     private canLoadMore = true;
     /** Reactions to the user's messages, by event id */
     private readonly reactions = new Map<string, MatrixEvent>();
     /** The events of each listed item, newest first, by item id */
-    private groups = new Map<string, ClassifiedNotification[]>();
+    private groups = new Map<string, ClassifiedActivity[]>();
 
     public constructor(props: Props) {
         super(props, { items: [], isLoading: false, activeFilterId: undefined });
@@ -134,7 +129,7 @@ export class NotificationListViewModel
             .filter((ev) => ev.getId() && ev.getRoomId() && !ev.isRedacted())
             .sort((a, b) => b.getTs() - a.getTs());
         const notifications = events
-            .map((ev) => classifyNotification(client, ev))
+            .map((ev) => classifyActivity(client, ev))
             .filter((notification) => matchesFilter(notification, activeFilterId));
 
         const showTwelveHour = SettingsStore.getValue("showTwelveHourTimestamps");
@@ -146,7 +141,7 @@ export class NotificationListViewModel
     /**
      * @param group - consecutive notifications of the same kind from a sender in a room, newest first
      */
-    private toItem(group: ClassifiedNotification[], showTwelveHour: boolean): NotificationListItem {
+    private toItem(group: ClassifiedActivity[], showTwelveHour: boolean): ActivityListItem {
         const newest = group[0];
         const roomId = newest.event.getRoomId()!;
         // A reaction is shown with the message it is about
@@ -168,7 +163,7 @@ export class NotificationListViewModel
         };
     }
 
-    public onToggleFilter = (filterId: NotificationFilterId): void => {
+    public onToggleFilter = (filterId: ActivityFilterId): void => {
         const { activeFilterId } = this.snapshot.current;
         this.snapshot.merge({ activeFilterId: activeFilterId === filterId ? undefined : filterId });
         this.update();
@@ -216,8 +211,8 @@ export class NotificationListViewModel
  * @param notifications - notifications, newest first
  * @returns the groups, newest first, each with its notifications newest first
  */
-export function groupConsecutive(notifications: ClassifiedNotification[]): ClassifiedNotification[][] {
-    const groups: ClassifiedNotification[][] = [];
+export function groupConsecutive(notifications: ClassifiedActivity[]): ClassifiedActivity[][] {
+    const groups: ClassifiedActivity[][] = [];
     for (const notification of notifications) {
         const head = groups.at(-1)?.[0];
         if (

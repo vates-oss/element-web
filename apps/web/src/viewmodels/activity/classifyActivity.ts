@@ -6,16 +6,16 @@
  */
 
 import { EventType, type MatrixClient, type MatrixEvent, RelationType } from "matrix-js-sdk/src/matrix";
-import { type NotificationFilterId, type NotificationKind } from "@element-hq/web-shared-components";
+import { type ActivityFilterId, type ActivityKind } from "@element-hq/web-shared-components";
 
 /**
- * A notification and what it is about.
+ * An activity, a notification or a reaction to one of the user's messages, and what it is about.
  */
-export interface ClassifiedNotification {
+export interface ClassifiedActivity {
     /** The notifying event, or the reaction */
     event: MatrixEvent;
     /** The kind shown in the list: the most specific of the flags below */
-    kind: NotificationKind;
+    kind: ActivityKind;
     /** A reaction to one of the user's messages */
     isReaction: boolean;
     /** A reply to one of the user's messages */
@@ -56,10 +56,10 @@ function isReplyToUser(client: MatrixClient, event: MatrixEvent): boolean {
 }
 
 /**
- * Work out what a notification is about.
+ * Work out what an activity is about.
  * @param event - a notifying event, or a reaction to one of the user's messages
  */
-export function classifyNotification(client: MatrixClient, event: MatrixEvent): ClassifiedNotification {
+export function classifyActivity(client: MatrixClient, event: MatrixEvent): ClassifiedActivity {
     const target = getReactionTarget(client, event) ?? undefined;
     const isReaction = Boolean(target);
     const isReply = !isReaction && isReplyToUser(client, event);
@@ -68,7 +68,7 @@ export function classifyNotification(client: MatrixClient, event: MatrixEvent): 
     const room = client.getRoom(event.getRoomId());
     const isUnread = Boolean(room && !room.hasUserReadEvent(client.getSafeUserId(), event.getId()!));
 
-    let kind: NotificationKind = "message";
+    let kind: ActivityKind = "message";
     if (isReaction) kind = "reaction";
     else if (isReply) kind = "reply";
     else if (isMention) kind = "mention";
@@ -78,9 +78,9 @@ export function classifyNotification(client: MatrixClient, event: MatrixEvent): 
 }
 
 /**
- * Whether a notification is shown when the given filter is active.
+ * Whether an activity is shown when the given filter is active.
  */
-export function matchesFilter(notification: ClassifiedNotification, filterId?: NotificationFilterId): boolean {
+export function matchesFilter(notification: ClassifiedActivity, filterId?: ActivityFilterId): boolean {
     switch (filterId) {
         case undefined:
             return true;
