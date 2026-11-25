@@ -11,6 +11,7 @@ import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
     NotificationListView,
+    type NotificationListItem,
     type NotificationListViewActions,
     type NotificationListViewSnapshot,
 } from "./NotificationListView";
@@ -19,12 +20,28 @@ import { withViewDocs } from "../../../.storybook/withViewDocs";
 
 type NotificationListProps = NotificationListViewSnapshot & NotificationListViewActions;
 
-const renderAvatar = (): JSX.Element => (
-    <div style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--cpd-color-bg-decorative-1)" }} />
+const renderAvatar = (item: NotificationListItem): JSX.Element => (
+    <div
+        style={{
+            width: 32,
+            height: 32,
+            borderRadius: "50%",
+            background: "var(--cpd-color-bg-decorative-1)",
+            textAlign: "center",
+            lineHeight: "32px",
+        }}
+    >
+        {item.senderName[0]}
+    </div>
 );
 
-const NotificationListViewWrapperImpl = ({ onItemClick, loadMore, ...rest }: NotificationListProps): JSX.Element => {
-    const vm = useMockedViewModel(rest, { onItemClick, loadMore });
+const NotificationListViewWrapperImpl = ({
+    onItemClick,
+    loadMore,
+    onToggleFilter,
+    ...rest
+}: NotificationListProps): JSX.Element => {
+    const vm = useMockedViewModel(rest, { onItemClick, loadMore, onToggleFilter });
     return (
         <div style={{ height: "400px", width: "320px", display: "flex" }}>
             <NotificationListView vm={vm} renderAvatar={renderAvatar} />
@@ -42,25 +59,74 @@ const meta = {
         items: [
             {
                 id: "$1",
-                roomId: "!a",
+                roomId: "!design",
                 roomName: "Design",
-                preview: "Alice: @bob can you look at the Figma?",
+                isDirect: false,
+                senderId: "@alice:example.org",
+                senderName: "Alice",
+                kind: "mention",
+                preview: "@bob can you look at the Figma?",
                 timestamp: "10:42",
-                isMention: true,
+                isUnread: true,
                 count: 3,
             },
             {
                 id: "$2",
-                roomId: "!b",
-                roomName: "Bob",
+                roomId: "!xo",
+                roomName: "XO - General",
+                isDirect: false,
+                senderId: "@bob:example.org",
+                senderName: "Bob",
+                kind: "thread",
+                preview: "Fixed in 6.9, closing.",
+                timestamp: "10:30",
+                isUnread: true,
+                count: 1,
+            },
+            {
+                id: "$3",
+                roomId: "!carol",
+                roomName: "Carol",
+                isDirect: true,
+                senderId: "@carol:example.org",
+                senderName: "Carol",
+                kind: "reaction",
+                reaction: "👍",
+                preview: "Release notes are up",
+                timestamp: "09:12",
+                isUnread: false,
+                count: 1,
+            },
+            {
+                id: "$4",
+                roomId: "!xo",
+                roomName: "XO - General",
+                isDirect: false,
+                senderId: "@dave:example.org",
+                senderName: "Dave",
+                kind: "reply",
+                preview: "Yes, that works for me",
+                timestamp: "Yesterday",
+                isUnread: false,
+                count: 1,
+            },
+            {
+                id: "$5",
+                roomId: "!erin",
+                roomName: "Erin",
+                isDirect: true,
+                senderId: "@erin:example.org",
+                senderName: "Erin",
+                kind: "message",
                 preview: "See you tomorrow",
                 timestamp: "Yesterday",
-                isMention: false,
+                isUnread: false,
                 count: 1,
             },
         ],
         onItemClick: fn(),
         loadMore: fn(),
+        onToggleFilter: fn(),
     },
 } satisfies Meta<typeof NotificationListViewWrapper>;
 
@@ -68,6 +134,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Filtered: Story = {
+    args: (() => ({ activeFilterId: "mentions" as const, items: meta.args.items.slice(0, 1) }))(),
+};
 
 export const Empty: Story = {
     args: { items: [] },

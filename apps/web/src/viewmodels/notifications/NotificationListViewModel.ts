@@ -22,6 +22,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 import { noUnsafeEventProps } from "matrix-js-sdk/src/utils";
 import {
     BaseViewModel,
+    type NotificationFilterId,
     type NotificationListItem,
     type NotificationListViewModel as NotificationListViewModelInterface,
     type NotificationListViewSnapshot,
@@ -34,6 +35,13 @@ import { MessagePreviewStore } from "../../stores/message-preview/MessagePreview
 import { getSenderName } from "../../stores/message-preview/previews/utils";
 import { formatRelativeTime } from "../../DateUtils";
 import SettingsStore from "../../settings/SettingsStore";
+import DMRoomMap from "../../utils/DMRoomMap";
+import {
+    type ClassifiedNotification,
+    classifyNotification,
+    getReactionTarget,
+    matchesFilter,
+} from "./classifyNotification";
 
 const PAGE_SIZE = 20;
 
@@ -43,8 +51,11 @@ export interface Props {
 }
 
 /**
- * View model for the notification list: one item per event of the client's notification timeline set,
- * which is fed live by the Notifier and back-paginated from /notifications.
+ * View model for the notification list, an activity inbox. It shows:
+ * - the events of the client's notification timeline set, fed live by the Notifier and back-paginated from
+ *   /notifications;
+ * - reactions to the user's messages, which never notify (`.m.rule.reaction`): they are collected from the loaded
+ *   room timelines and from sync.
  */
 export class NotificationListViewModel
     extends BaseViewModel<NotificationListViewSnapshot, Props>
@@ -52,34 +63,59 @@ export class NotificationListViewModel
 {
     private readonly timelineSet: EventTimelineSet | null;
     private canLoadMore = true;
+    /** Reactions to the user's messages, by event id */
+    private readonly reactions = new Map<string, MatrixEvent>();
+    /** The events of each listed item, newest first, by item id */
+    private groups = new Map<string, ClassifiedNotification[]>();
 
     public constructor(props: Props) {
-        super(props, { items: [], isLoading: false });
+        super(props, { items: [], isLoading: false, activeFilterId: undefined });
         this.timelineSet = props.client.getNotifTimelineSet();
         const { client } = props;
         client.on(RoomEvent.Timeline, this.onTimeline);
         client.on(RoomEvent.TimelineReset, this.onTimelineReset);
         client.on(MatrixEventEvent.Decrypted, this.onDecrypted);
         client.on(ClientEvent.Room, this.update);
+        client.on(RoomEvent.Receipt, this.update);
         this.disposables.track(() => {
             client.off(RoomEvent.Timeline, this.onTimeline);
             client.off(RoomEvent.TimelineReset, this.onTimelineReset);
             client.off(MatrixEventEvent.Decrypted, this.onDecrypted);
             client.off(ClientEvent.Room, this.update);
+            client.off(RoomEvent.Receipt, this.update);
         });
+        this.collectLoadedReactions();
         this.update();
         if (this.snapshot.current.items.length === 0) this.loadMore();
     }
 
     private readonly onTimeline = (
-        _ev: MatrixEvent,
+        ev: MatrixEvent,
         _room: Room | undefined,
         _toStart: boolean | undefined,
-        _removed: boolean,
+        removed: boolean,
         data: IRoomTimelineData,
     ): void => {
-        if (data.timeline.getTimelineSet() === this.timelineSet) this.update();
+        if (data.timeline.getTimelineSet() === this.timelineSet) {
+            this.update();
+        } else if (!removed && getReactionTarget(this.props.client, ev)) {
+            this.reactions.set(ev.getId()!, ev);
+            this.update();
+        }
     };
+
+    /**
+     * Collect the reactions to the user's messages already in the loaded room and thread timelines.
+     * ponytail: only what is loaded, so older reactions are missing after a reload; a server-side source would fix it
+     */
+    private collectLoadedReactions(): void {
+        for (const room of this.props.client.getRooms()) {
+            const timelines = [room.getLiveTimeline(), ...room.getThreads().map((thread) => thread.liveTimeline)];
+            for (const ev of timelines.flatMap((timeline) => timeline.getEvents())) {
+                if (getReactionTarget(this.props.client, ev)) this.reactions.set(ev.getId()!, ev);
+            }
+        }
+    }
 
     private readonly onTimelineReset = (_room: Room | undefined, timelineSet: EventTimelineSet): void => {
         if (timelineSet !== this.timelineSet) return;
@@ -92,32 +128,51 @@ export class NotificationListViewModel
     };
 
     private readonly update = (): void => {
-        const events = this.timelineSet?.getLiveTimeline().getEvents() ?? [];
+        const { client } = this.props;
+        const { activeFilterId } = this.snapshot.current;
+        const events = [...(this.timelineSet?.getLiveTimeline().getEvents() ?? []), ...this.reactions.values()]
+            .filter((ev) => ev.getId() && ev.getRoomId() && !ev.isRedacted())
+            .sort((a, b) => b.getTs() - a.getTs());
+        const notifications = events
+            .map((ev) => classifyNotification(client, ev))
+            .filter((notification) => matchesFilter(notification, activeFilterId));
+
         const showTwelveHour = SettingsStore.getValue("showTwelveHourTimestamps");
-        const items = groupConsecutive(events.filter((ev) => ev.getId() && ev.getRoomId()).reverse()).map((group) =>
-            this.toItem(group, showTwelveHour),
-        );
-        this.snapshot.merge({ items });
+        const groups = groupConsecutive(notifications);
+        this.groups = new Map(groups.map((group) => [group[group.length - 1].event.getId()!, group]));
+        this.snapshot.merge({ items: groups.map((group) => this.toItem(group, showTwelveHour)) });
     };
 
     /**
-     * @param group - consecutive events of a sender in a room, newest first
+     * @param group - consecutive notifications of the same kind from a sender in a room, newest first
      */
-    private toItem(group: MatrixEvent[], showTwelveHour: boolean): NotificationListItem {
+    private toItem(group: ClassifiedNotification[], showTwelveHour: boolean): NotificationListItem {
         const newest = group[0];
-        const roomId = newest.getRoomId()!;
-        const preview = MessagePreviewStore.instance.generatePreviewForEvent(newest);
+        const roomId = newest.event.getRoomId()!;
+        // A reaction is shown with the message it is about
+        const previewEvent = newest.target ?? newest.event;
         return {
             // Clicking opens the room at the oldest event, to read the group in order
-            id: group[group.length - 1].getId()!,
+            id: group[group.length - 1].event.getId()!,
             roomId,
             roomName: this.props.client.getRoom(roomId)?.name ?? roomId,
-            preview: preview ? `${getSenderName(newest)}: ${preview}` : getSenderName(newest),
-            timestamp: formatRelativeTime(new Date(newest.getTs()), showTwelveHour),
-            isMention: group.some((ev) => this.props.client.getPushActionsForEvent(ev)?.tweaks.highlight),
+            isDirect: Boolean(DMRoomMap.shared().getUserIdForRoomId(roomId)),
+            senderId: newest.event.getSender()!,
+            senderName: getSenderName(newest.event),
+            kind: newest.kind,
+            reaction: newest.isReaction ? newest.event.getRelation()?.key : undefined,
+            preview: MessagePreviewStore.instance.generatePreviewForEvent(previewEvent),
+            timestamp: formatRelativeTime(new Date(newest.event.getTs()), showTwelveHour),
+            isUnread: group.some((notification) => notification.isUnread),
             count: group.length,
         };
     }
+
+    public onToggleFilter = (filterId: NotificationFilterId): void => {
+        const { activeFilterId } = this.snapshot.current;
+        this.snapshot.merge({ activeFilterId: activeFilterId === filterId ? undefined : filterId });
+        this.update();
+    };
 
     public loadMore = (): void => {
         if (!this.timelineSet || !this.canLoadMore || this.snapshot.current.isLoading) return;
@@ -135,36 +190,46 @@ export class NotificationListViewModel
     };
 
     public onItemClick = (id: string): void => {
-        const item = this.snapshot.current.items.find((i) => i.id === id);
-        if (!item) return;
+        const group = this.groups.get(id);
+        if (!group) return;
+        const oldest = group[group.length - 1];
         defaultDispatcher.dispatch<ViewRoomPayload>({
             action: Action.ViewRoom,
-            room_id: item.roomId,
-            event_id: item.id,
+            room_id: oldest.event.getRoomId()!,
+            // A reaction opens the message reacted to
+            event_id: (oldest.target ?? oldest.event).getId(),
             highlighted: true,
             metricsTrigger: undefined,
         });
+        // Like an activity inbox, opening a notification reads it: move the read receipt to the newest event
+        if (group[0].isUnread) {
+            this.props.client
+                .sendReadReceipt(group[0].event)
+                .catch((e) => logger.warn("Failed to send read receipt for a notification", e));
+        }
     };
 }
 
 /**
- * Group events which directly follow each other in the same room (and thread) from the same sender.
- * @param events - events, newest first
- * @returns the groups, newest first, each with its events newest first
+ * Group notifications of the same kind which directly follow each other in the same room (and thread) from the same
+ * sender.
+ * @param notifications - notifications, newest first
+ * @returns the groups, newest first, each with its notifications newest first
  */
-export function groupConsecutive(events: MatrixEvent[]): MatrixEvent[][] {
-    const groups: MatrixEvent[][] = [];
-    for (const ev of events) {
+export function groupConsecutive(notifications: ClassifiedNotification[]): ClassifiedNotification[][] {
+    const groups: ClassifiedNotification[][] = [];
+    for (const notification of notifications) {
         const head = groups.at(-1)?.[0];
         if (
             head &&
-            head.getRoomId() === ev.getRoomId() &&
-            head.getSender() === ev.getSender() &&
-            head.threadRootId === ev.threadRootId
+            head.kind === notification.kind &&
+            head.event.getRoomId() === notification.event.getRoomId() &&
+            head.event.getSender() === notification.event.getSender() &&
+            head.event.threadRootId === notification.event.threadRootId
         ) {
-            groups.at(-1)!.push(ev);
+            groups.at(-1)!.push(notification);
         } else {
-            groups.push([ev]);
+            groups.push([notification]);
         }
     }
     return groups;

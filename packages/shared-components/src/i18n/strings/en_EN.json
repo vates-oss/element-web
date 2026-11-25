@@ -239,13 +239,28 @@
         },
         "notification_options": "Notification options",
         "notifications_view": {
-            "a11y_group": {
-                "one": "%(count)s notification in %(roomName)s: %(preview)s",
-                "other": "%(count)s notifications in %(roomName)s: %(preview)s"
-            },
             "empty_description": "You have no visible notifications.",
             "empty_heading": "You're all caught up",
-            "list_title": "Notification list"
+            "filters": {
+                "reactions": "Reactions",
+                "replies": "Replies",
+                "threads": "Threads"
+            },
+            "filters_label": "Notification filters",
+            "list_title": "Notification list",
+            "title": {
+                "mention": "%(sender)s mentioned you in %(room)s",
+                "mention_direct": "%(sender)s mentioned you",
+                "message": "%(sender)s in %(room)s",
+                "message_direct": "%(sender)s",
+                "reaction": "%(sender)s reacted %(reaction)s to your message in %(room)s",
+                "reaction_direct": "%(sender)s reacted %(reaction)s to your message",
+                "reply": "%(sender)s replied to you in %(room)s",
+                "reply_direct": "%(sender)s replied to you",
+                "thread": "%(sender)s replied in a thread in %(room)s",
+                "thread_direct": "%(sender)s replied in a thread"
+            },
+            "unread": "Unread"
         },
         "open_space_menu": "Open space menu",
         "primary_filters": "Room list filters",

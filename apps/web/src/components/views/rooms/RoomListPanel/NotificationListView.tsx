@@ -7,12 +7,13 @@
 
 import React, { useCallback, type JSX, type ReactNode } from "react";
 import {
+    type NotificationListItem,
     NotificationListView as SharedNotificationListView,
     useCreateAutoDisposedViewModel,
 } from "@element-hq/web-shared-components";
 
 import { useMatrixClientContext } from "../../../../contexts/MatrixClientContext";
-import { DecoratedRoomAvatarView } from "../../avatars/DecoratedRoomAvatarView";
+import MemberAvatar from "../../avatars/MemberAvatar";
 import { NotificationListViewModel } from "../../../../viewmodels/notifications/NotificationListViewModel";
 
 /**
@@ -22,11 +23,15 @@ export function NotificationListView(): JSX.Element {
     const client = useMatrixClientContext();
     const vm = useCreateAutoDisposedViewModel(() => new NotificationListViewModel({ client }));
 
+    // The sender, as in an activity inbox; the room is named in the title of the notification
     const renderAvatar = useCallback(
-        (roomId: string): ReactNode => {
-            const room = client.getRoom(roomId);
-            return room ? <DecoratedRoomAvatarView room={room} /> : null;
-        },
+        (item: NotificationListItem): ReactNode => (
+            <MemberAvatar
+                member={client.getRoom(item.roomId)?.getMember(item.senderId) ?? null}
+                fallbackUserId={item.senderId}
+                size="32px"
+            />
+        ),
         [client],
     );
 
