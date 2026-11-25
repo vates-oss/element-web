@@ -23,9 +23,8 @@ describe("NotificationListView", () => {
 
     it("says what happened and where, and shows read state and grouping", async () => {
         render(<Default />);
-        const mention = await screen.findByRole("option", { name: /Alice mentioned you in Design/ });
+        const mention = await screen.findByRole("option", { name: /Alice mentioned you 3 times in Design/ });
         expect(within(mention).getByRole("img", { name: "Unread" })).toBeInTheDocument();
-        expect(within(mention).getByText("3")).toBeInTheDocument();
 
         expect(screen.getByRole("option", { name: /Bob replied in a thread in XO - General/ })).toBeInTheDocument();
         expect(screen.getByRole("option", { name: /Dave replied to you in XO - General/ })).toBeInTheDocument();

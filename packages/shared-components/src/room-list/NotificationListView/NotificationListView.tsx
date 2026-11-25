@@ -6,7 +6,7 @@
  */
 
 import React, { type JSX, type ReactNode, useCallback, useEffect, useRef } from "react";
-import { ChatFilter, Text, UnreadCounter } from "@vector-im/compound-web";
+import { ChatFilter, Text } from "@vector-im/compound-web";
 import { MentionIcon, ReplyIcon, ThreadsSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
 
@@ -57,7 +57,7 @@ export interface NotificationListItem {
     timestamp: string;
     /** Whether one of the events is after the user's read receipt */
     isUnread: boolean;
-    /** Number of events grouped in this item */
+    /** Number of events grouped in this item, stated in the title */
     count: number;
 }
 
@@ -128,10 +128,12 @@ const DIRECT_TITLES: Record<NotificationKind, TranslationKey> = {
 };
 
 /**
- * The title of a row, e.g. "**Alice** mentioned you in **Design**".
+ * The title of a row, e.g. "**Alice** mentioned you in **Design**", or "**Alice** mentioned you 3 times in
+ * **Design**" for a group of notifications.
  */
 const getTitle = (item: NotificationListItem): ReactNode =>
     _t((item.isDirect ? DIRECT_TITLES : TITLES)[item.kind], {
+        count: item.count,
         sender: <strong>{item.senderName}</strong>,
         room: <strong>{item.roomName}</strong>,
         reaction: item.reaction ?? "",
@@ -310,12 +312,9 @@ function NotificationListItemView({
                             )}
                         </Flex>
                     </Flex>
-                    <Flex gap="var(--cpd-space-2x)" align="center" justify="space-between">
-                        <Text as="div" size="sm" className={classNames(styles.preview, itemStyles.ellipsis)}>
-                            {item.preview}
-                        </Text>
-                        {item.count > 1 && <UnreadCounter count={item.count} />}
-                    </Flex>
+                    <Text as="div" size="sm" className={classNames(styles.preview, itemStyles.ellipsis)}>
+                        {item.preview}
+                    </Text>
                 </Flex>
             </Flex>
         </Flex>

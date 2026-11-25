@@ -72,9 +72,7 @@
 }
 
 .preview {
-    flex: 1;
     color: var(--cpd-color-text-secondary);
-    min-width: 0;
 }
 
 .unread .preview {
