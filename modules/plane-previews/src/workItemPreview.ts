@@ -16,20 +16,25 @@ const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled
  * The preview depends on what the viewer may see in Plane, so it asks to bundle only its URL in sent messages:
  * each recipient builds their own preview.
  * @param link - the previewed URL.
+ * @param project - the work item's project, or undefined when Plane does not show it to the user.
  * @param showTooltipOnLink - whether the platform lacks a tooltip on links (see `UrlPreview`).
+ * @param linkIdentifier - the work item's identifier from the link, e.g. `PROJ-123`, for the title when the project
+ *   is missing.
  */
 export function toWorkItemPreview(
     link: string,
     workItem: PlaneWorkItem,
-    project: PlaneProject,
+    project: PlaneProject | undefined,
     translate: Translate,
     showTooltipOnLink: boolean,
+    linkIdentifier?: string,
 ): UrlPreview {
+    const identifier = project ? `${project.identifier}-${workItem.sequence_id}` : linkIdentifier;
     return {
         link,
         showTooltipOnLink,
-        title: `${project.identifier}-${workItem.sequence_id} · ${workItem.name}`,
-        siteName: `Plane · ${project.name}`,
+        title: identifier ? `${identifier} · ${workItem.name}` : workItem.name,
+        siteName: project ? `Plane · ${project.name}` : "Plane",
         description: summary(workItem, translate) || excerpt(workItem.description_stripped),
         bundleMode: "url-only",
     };

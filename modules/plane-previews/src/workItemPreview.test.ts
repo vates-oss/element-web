@@ -42,6 +42,20 @@ describe("toWorkItemPreview", () => {
         });
     });
 
+    it("names the work item after the link's identifier, without its project, when Plane hides the project", () => {
+        expect(toWorkItemPreview(LINK, WORK_ITEM, undefined, translate, false, "TEST-3")).toMatchObject({
+            title: "TEST-3 · Invite your team",
+            siteName: "Plane",
+        });
+        expect(toWorkItemPreview(LINK, WORK_ITEM, undefined, translate, false).title).toBe("Invite your team");
+    });
+
+    it("prefers the project's identifier to the link's", () => {
+        expect(toWorkItemPreview(LINK, WORK_ITEM, PROJECT, translate, false, "OLD-3").title).toBe(
+            "TEST-3 · Invite your team",
+        );
+    });
+
     it("passes the tooltip setting through", () => {
         expect(toWorkItemPreview(LINK, WORK_ITEM, PROJECT, translate, true).showTooltipOnLink).toBe(true);
     });

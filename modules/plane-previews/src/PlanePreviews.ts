@@ -18,6 +18,12 @@ import { toWorkItemPreview } from "./workItemPreview";
 /** What came of loading a preview: it decides how long the result is kept. */
 type Outcome = "found" | "denied" | "unavailable";
 
+/**
+ * A project; null when the user has no credential; the error when Plane hides the project from the user. Plane may
+ * hide a project while showing its work items and cycles, which are then previewed without it.
+ */
+type LoadedProject = PlaneProject | null | PlaneApiError;
+
 interface LoadedPreview {
     preview: UrlPreview | null;
     outcome: Outcome;
@@ -46,7 +52,7 @@ const MAX_CACHED = 500;
  */
 export class PlanePreviews {
     private readonly previews = new TtlCache<LoadedPreview>(({ outcome }) => PREVIEW_TTL_MS[outcome], MAX_CACHED);
-    private readonly projects = new TtlCache<PlaneProject | null>(PROJECT_TTL_MS, MAX_CACHED);
+    private readonly projects = new TtlCache<LoadedProject>(PROJECT_TTL_MS, MAX_CACHED);
 
     /**
      * @param language - gives the user's current language, for dates.
@@ -122,11 +128,19 @@ export class PlanePreviews {
         if (!workItem) return null;
         const project = await this.getProject(ref.instance, ref.workspace, workItem.project);
         if (!project) return null;
-        return toWorkItemPreview(link, workItem, project, this.translate, this.showTooltipOnLink);
+        return toWorkItemPreview(
+            link,
+            workItem,
+            visible(project),
+            this.translate,
+            this.showTooltipOnLink,
+            ref.kind === "workItem" ? ref.identifier : undefined,
+        );
     }
 
     private async buildProjectPreview(link: string, ref: ProjectRef): Promise<UrlPreview | null> {
         const project = await this.getProject(ref.instance, ref.workspace, ref.projectId);
+        if (project instanceof PlaneApiError) throw project;
         return project && toProjectPreview(link, ref.instance, project, this.showTooltipOnLink);
     }
 
@@ -135,7 +149,7 @@ export class PlanePreviews {
         if (!cycle) return null;
         const project = await this.getProject(ref.instance, ref.workspace, ref.projectId);
         if (!project) return null;
-        return toCyclePreview(link, cycle, project, this.translate, this.language(), this.showTooltipOnLink);
+        return toCyclePreview(link, cycle, visible(project), this.translate, this.language(), this.showTooltipOnLink);
     }
 
     /**
@@ -151,12 +165,15 @@ export class PlanePreviews {
         // Check the dates too, in case the instance ignores the filter and lists every cycle.
         const now = new Date();
         const cycle = cycles.find((candidate) => cycleStatus(candidate, now) === "current");
-        if (!cycle) return toProjectPreview(link, ref.instance, project, this.showTooltipOnLink);
+        if (!cycle) {
+            if (project instanceof PlaneApiError) throw project;
+            return toProjectPreview(link, ref.instance, project, this.showTooltipOnLink);
+        }
 
         const preview = toCyclePreview(
             link,
             cycle,
-            project,
+            visible(project),
             this.translate,
             this.language(),
             this.showTooltipOnLink,
@@ -165,11 +182,22 @@ export class PlanePreviews {
         return { ...preview, title: this.translate("active_cycle", { name: cycle.name }) };
     }
 
-    private getProject(instance: string, workspace: string, projectId: string): Promise<PlaneProject | null> {
-        return this.projects.get(`${instance}/${workspace}/${projectId}`, () =>
-            this.client.getProject(instance, workspace, projectId),
-        );
+    private getProject(instance: string, workspace: string, projectId: string): Promise<LoadedProject> {
+        return this.projects.get(`${instance}/${workspace}/${projectId}`, async () => {
+            try {
+                return await this.client.getProject(instance, workspace, projectId);
+            } catch (error) {
+                // Kept like a project, so that the work items of a hidden project do not ask for it each time.
+                if (error instanceof PlaneApiError && error.isAccessDenied) return error;
+                throw error;
+            }
+        });
     }
+}
+
+/** The project, or undefined when Plane hides it from the user. */
+function visible(project: PlaneProject | PlaneApiError): PlaneProject | undefined {
+    return project instanceof PlaneApiError ? undefined : project;
 }
 
 /** Cache key of a link: links to the same object share it, whatever their query or hash. */

@@ -16,7 +16,8 @@ type CycleStatus = "draft" | "upcoming" | "current" | "completed";
  * "Oct 10 – 24, 2025 · In progress · 8/12 work items done".
  * Like every Plane preview, it asks to bundle only its URL in sent messages: each recipient builds their own.
  * @param link - the previewed URL.
- * @param project - the cycle's project, for its name and the time zone of its dates.
+ * @param project - the cycle's project, for its name and the time zone of its dates; undefined when Plane does not
+ *   show it to the user.
  * @param language - the user's language, for the dates.
  * @param showTooltipOnLink - whether the platform lacks a tooltip on links (see `UrlPreview`).
  * @param now - the current time, which the status depends on.
@@ -24,7 +25,7 @@ type CycleStatus = "draft" | "upcoming" | "current" | "completed";
 export function toCyclePreview(
     link: string,
     cycle: PlaneCycle,
-    project: PlaneProject,
+    project: PlaneProject | undefined,
     translate: Translate,
     language: string,
     showTooltipOnLink: boolean,
@@ -34,7 +35,7 @@ export function toCyclePreview(
     const end = parseDate(cycle.end_date);
     const parts: string[] = [];
 
-    if (start && end) parts.push(dateRange(start, end, language, project.timezone));
+    if (start && end) parts.push(dateRange(start, end, language, project?.timezone));
     parts.push(translate(`cycle_status_${cycleStatus(cycle, now)}`));
 
     if (cycle.total_issues) {
@@ -45,7 +46,7 @@ export function toCyclePreview(
         link,
         showTooltipOnLink,
         title: cycle.name,
-        siteName: `Plane · ${project.name}`,
+        siteName: project ? `Plane · ${project.name}` : "Plane",
         description: parts.join(" · "),
         bundleMode: "url-only",
     };

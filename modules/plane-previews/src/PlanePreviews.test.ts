@@ -122,6 +122,27 @@ describe("PlanePreviews", () => {
         expect(onCredentialRefused).not.toHaveBeenCalled();
     });
 
+    it("previews the work items of a project Plane hides, without the project, and asks for it once", async () => {
+        client.getProject.mockRejectedValue(new PlaneApiError(404, PROJECT_LINK));
+
+        await expect(previews.getPreview(LINK, ref("TEST-3"))).resolves.toMatchObject({
+            title: "TEST-3 · Work item 3",
+            siteName: "Plane",
+        });
+        await previews.getPreview(LINK, ref("TEST-4"));
+        expect(client.getProject).toHaveBeenCalledTimes(1);
+        expect(onCredentialRefused).not.toHaveBeenCalled();
+    });
+
+    it("still refuses the preview of a project Plane hides, after previewing one of its work items", async () => {
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        client.getProject.mockRejectedValue(new PlaneApiError(403, PROJECT_LINK));
+
+        await previews.getPreview(LINK, ref("TEST-3"));
+        await expect(previews.getPreview(PROJECT_LINK, PROJECT_REF)).resolves.toBeNull();
+        expect(onCredentialRefused).toHaveBeenCalledWith(INSTANCE);
+    });
+
     it("returns null for a project without a credential", async () => {
         vi.spyOn(console, "debug").mockImplementation(() => {});
         client.getProject.mockResolvedValue(null);
@@ -141,6 +162,16 @@ describe("PlanePreviews", () => {
         });
         expect(client.getCycle).toHaveBeenCalledWith(INSTANCE, "acme", "p", "c");
         expect(client.getProject).toHaveBeenCalledWith(INSTANCE, "acme", "p");
+    });
+
+    it("previews a cycle of a project Plane hides, without the project", async () => {
+        client.getCycle.mockResolvedValue({ id: "c", name: "Cycle 1", total_issues: 0 });
+        client.getProject.mockRejectedValue(new PlaneApiError(404, PROJECT_LINK));
+
+        await expect(previews.getPreview(CYCLE_LINK, CYCLE_REF)).resolves.toMatchObject({
+            title: "Cycle 1",
+            siteName: "Plane",
+        });
     });
 
     it("returns null for a cycle without a credential, or that Plane hides", async () => {
@@ -200,6 +231,22 @@ describe("PlanePreviews", () => {
                 title: "Test project",
                 siteName: "Plane · TEST",
             });
+        });
+
+        it("previews the cycle in progress of a project Plane hides, but not the project", async () => {
+            vi.spyOn(console, "debug").mockImplementation(() => {});
+            client.getProject.mockRejectedValue(new PlaneApiError(404, PROJECT_LINK));
+            client.getCurrentCycles.mockResolvedValue([
+                cycle("December", "2026-11-30T23:00:01Z", "2026-12-31T22:59:00Z"),
+            ]);
+
+            await expect(previews.getPreview(ACTIVE_CYCLE_LINK, ACTIVE_CYCLE_REF)).resolves.toMatchObject({
+                title: "active_cycle",
+                siteName: "Plane",
+            });
+            previews.clear();
+            client.getCurrentCycles.mockResolvedValue([]);
+            await expect(previews.getPreview(ACTIVE_CYCLE_LINK, ACTIVE_CYCLE_REF)).resolves.toBeNull();
         });
 
         it("returns null without a credential", async () => {

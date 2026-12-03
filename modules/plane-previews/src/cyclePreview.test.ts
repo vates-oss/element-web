@@ -72,6 +72,12 @@ describe("toCyclePreview", () => {
         expect(description({}, DURING, { timezone: null })).toMatch(/^Oct 9 ?– ?24, 2025 /);
     });
 
+    it("shows the dates in UTC, without a project name, when Plane hides the project", () => {
+        const hidden = toCyclePreview(LINK, CYCLE, undefined, translate, "en", false, DURING);
+        expect(hidden.siteName).toBe("Plane");
+        expect(hidden.description?.replace(/\s/g, " ")).toMatch(/^Oct 9 ?– ?24, 2025 · cycle_status_current/);
+    });
+
     it("writes the dates in the user's language", () => {
         expect(description({}, DURING, {}, "fr")).toMatch(/^10 ?– ?24 oct\. 2025 /);
     });
