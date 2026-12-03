@@ -343,7 +343,7 @@ function computeHeaderSpaceState(
 
     return {
         title,
-        isNotificationsViewActive: spaceStore.activeSpace === MetaSpace.Notifications,
+        isActivityViewActive: spaceStore.activeSpace === MetaSpace.Activity,
         canStartChat: shouldShowComponent(UIComponent.CreateDM),
         canCreateRoom,
         canCreateVideoRoom,

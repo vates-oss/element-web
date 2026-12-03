@@ -1,0 +1,98 @@
+/*
+ * Copyright 2026 Element Creations Ltd.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Commercial
+ * Please see LICENSE files in the repository root for full details.
+ */
+
+import { EventType, type MatrixClient, type MatrixEvent, RelationType } from "matrix-js-sdk/src/matrix";
+import { type ActivityFilterId, type ActivityKind } from "@element-hq/web-shared-components";
+
+/**
+ * An activity, a notification or a reaction to one of the user's messages, and what it is about.
+ */
+export interface ClassifiedActivity {
+    /** The notifying event, or the reaction */
+    event: MatrixEvent;
+    /** The kind shown in the list: the most specific of the flags below */
+    kind: ActivityKind;
+    /** A reaction to one of the user's messages */
+    isReaction: boolean;
+    /** A reply to one of the user's messages */
+    isReply: boolean;
+    /** A highlight: the user, @room or one of their keywords is mentioned */
+    isMention: boolean;
+    /** A message in a thread, other than its root */
+    isThread: boolean;
+    /** After the user's read receipt */
+    isUnread: boolean;
+    /** For reactions, the message reacted to */
+    target?: MatrixEvent;
+}
+
+/**
+ * The message of the user that a reaction from someone else is about.
+ * @returns null if the event isn't such a reaction, or the message isn't loaded
+ */
+export function getReactionTarget(client: MatrixClient, event: MatrixEvent): MatrixEvent | null {
+    if (event.getType() !== EventType.Reaction || event.getSender() === client.getUserId()) return null;
+    const relation = event.getRelation();
+    if (relation?.rel_type !== RelationType.Annotation || !relation.event_id) return null;
+    const target = client.getRoom(event.getRoomId())?.findEventById(relation.event_id);
+    return target?.getSender() === client.getUserId() ? target : null;
+}
+
+/**
+ * Whether the event replies to one of the user's messages. When the replied-to message isn't loaded, rely on the
+ * intentional mentions of the reply, which include the author of the replied-to message.
+ */
+function isReplyToUser(client: MatrixClient, event: MatrixEvent): boolean {
+    const replyEventId = event.replyEventId;
+    if (!replyEventId) return false;
+    const userId = client.getUserId();
+    const parent = client.getRoom(event.getRoomId())?.findEventById(replyEventId);
+    if (parent) return parent.getSender() === userId;
+    return Boolean(userId && event.getContent()["m.mentions"]?.user_ids?.includes(userId));
+}
+
+/**
+ * Work out what an activity is about.
+ * @param event - a notifying event, or a reaction to one of the user's messages
+ */
+export function classifyActivity(client: MatrixClient, event: MatrixEvent): ClassifiedActivity {
+    const target = getReactionTarget(client, event) ?? undefined;
+    const isReaction = Boolean(target);
+    const isReply = !isReaction && isReplyToUser(client, event);
+    const isMention = !isReaction && Boolean(client.getPushActionsForEvent(event)?.tweaks.highlight);
+    const isThread = Boolean(event.threadRootId && event.threadRootId !== event.getId());
+    const room = client.getRoom(event.getRoomId());
+    const isUnread = Boolean(room && !room.hasUserReadEvent(client.getSafeUserId(), event.getId()!));
+
+    let kind: ActivityKind = "message";
+    if (isReaction) kind = "reaction";
+    else if (isReply) kind = "reply";
+    else if (isMention) kind = "mention";
+    else if (isThread) kind = "thread";
+
+    return { event, kind, isReaction, isReply, isMention, isThread, isUnread, target };
+}
+
+/**
+ * Whether an activity is shown when the given filter is active.
+ */
+export function matchesFilter(notification: ClassifiedActivity, filterId?: ActivityFilterId): boolean {
+    switch (filterId) {
+        case undefined:
+            return true;
+        case "unread":
+            return notification.isUnread;
+        case "mentions":
+            return notification.isMention;
+        case "threads":
+            return notification.isThread;
+        case "replies":
+            return notification.isReply;
+        case "reactions":
+            return notification.isReaction;
+    }
+}

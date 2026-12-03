@@ -78,10 +78,10 @@ export interface RoomListHeaderViewSnapshot {
      */
     displaySectionReleaseAnnouncement: boolean;
     /**
-     * Whether the notification list is displayed instead of the room list.
+     * Whether the activity list is displayed instead of the room list.
      * Room list options (sorting, previews, sections) are then hidden.
      */
-    isNotificationsViewActive?: boolean;
+    isActivityViewActive?: boolean;
 }
 
 export interface RoomListHeaderViewActions {
@@ -166,7 +166,7 @@ export function RoomListHeaderView({ vm }: Readonly<RoomListHeaderViewProps>): J
         canStartChat,
         canCreateRoom,
         canCreateVideoRoom,
-        isNotificationsViewActive,
+        isActivityViewActive,
     } = useViewModel(vm);
     // Without any other option, the compose menu is replaced by a single start chat button
     const canOnlyStartChat = !areSectionsEnabled && !canCreateRoom && !canCreateVideoRoom && canStartChat;
@@ -188,8 +188,8 @@ export function RoomListHeaderView({ vm }: Readonly<RoomListHeaderViewProps>): J
                     {displaySpaceMenu && <SpaceMenuView vm={vm} />}
                 </Flex>
                 <Flex align="center" gap="var(--cpd-space-2x)">
-                    {!isNotificationsViewActive && <OptionMenuView vm={vm} />}
-                    {!isNotificationsViewActive && areSectionsEnabled && collapseSections && (
+                    {!isActivityViewActive && <OptionMenuView vm={vm} />}
+                    {!isActivityViewActive && areSectionsEnabled && collapseSections && (
                         <IconButton
                             size="28px"
                             style={{ padding: "4px" }}

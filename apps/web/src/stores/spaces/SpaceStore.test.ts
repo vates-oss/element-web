@@ -1156,16 +1156,16 @@ describe("SpaceStore", () => {
             expect(store.activeSpace).toBe(space1);
         });
 
-        it("follows feature_notifications for the notifications metaspace, which contains every room", async () => {
+        it("follows feature_notifications for the activity metaspace, which contains every room", async () => {
             await SettingsStore.setValue("feature_notifications", null, SettingLevel.DEVICE, true);
             vi.runAllTimers();
-            expect(store.enabledMetaSpaces).toStrictEqual([MetaSpace.Home, MetaSpace.Notifications, MetaSpace.Orphans]);
+            expect(store.enabledMetaSpaces).toStrictEqual([MetaSpace.Home, MetaSpace.Activity, MetaSpace.Orphans]);
 
-            // Opening a notification's room keeps the notification list
+            // Opening a notification's room keeps the activity list
             viewRoom(room1);
-            store.setActiveSpace(MetaSpace.Notifications, false);
+            store.setActiveSpace(MetaSpace.Activity, false);
             viewRoom(room2);
-            expect(store.activeSpace).toBe(MetaSpace.Notifications);
+            expect(store.activeSpace).toBe(MetaSpace.Activity);
 
             await SettingsStore.setValue("feature_notifications", null, SettingLevel.DEVICE, false);
             vi.runAllTimers();

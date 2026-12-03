@@ -202,6 +202,60 @@
             "video_call": "Open room %(roomName)s, video call in progress.",
             "voice_call": "Open room %(roomName)s, voice call in progress."
         },
+        "activity_view": {
+            "empty_description": "You have no activity.",
+            "empty_heading": "You're all caught up",
+            "filters": {
+                "reactions": "Reactions",
+                "replies": "Replies",
+                "threads": "Threads"
+            },
+            "filters_label": "Activity filters",
+            "list_title": "Activity list",
+            "title": {
+                "mention": {
+                    "one": "%(sender)s mentioned you in %(room)s",
+                    "other": "%(sender)s mentioned you %(count)s times in %(room)s"
+                },
+                "mention_direct": {
+                    "one": "%(sender)s mentioned you",
+                    "other": "%(sender)s mentioned you %(count)s times"
+                },
+                "message": {
+                    "one": "%(sender)s in %(room)s",
+                    "other": "%(sender)s sent %(count)s messages in %(room)s"
+                },
+                "message_direct": {
+                    "one": "%(sender)s",
+                    "other": "%(sender)s sent %(count)s messages"
+                },
+                "reaction": {
+                    "one": "%(sender)s reacted %(reaction)s to your message in %(room)s",
+                    "other": "%(sender)s added %(count)s reactions to your messages in %(room)s"
+                },
+                "reaction_direct": {
+                    "one": "%(sender)s reacted %(reaction)s to your message",
+                    "other": "%(sender)s added %(count)s reactions to your messages"
+                },
+                "reply": {
+                    "one": "%(sender)s replied to you in %(room)s",
+                    "other": "%(sender)s replied to you %(count)s times in %(room)s"
+                },
+                "reply_direct": {
+                    "one": "%(sender)s replied to you",
+                    "other": "%(sender)s replied to you %(count)s times"
+                },
+                "thread": {
+                    "one": "%(sender)s replied in a thread in %(room)s",
+                    "other": "%(sender)s replied %(count)s times in a thread in %(room)s"
+                },
+                "thread_direct": {
+                    "one": "%(sender)s replied in a thread",
+                    "other": "%(sender)s replied %(count)s times in a thread"
+                }
+            },
+            "unread": "Unread"
+        },
         "appearance": "Appearance",
         "chat_moved": "Chat moved",
         "collapse_all_sections": "Collapse all sections",
@@ -244,15 +298,6 @@
             "remove_from_section": "Remove from section"
         },
         "notification_options": "Notification options",
-        "notifications_view": {
-            "a11y_group": {
-                "one": "%(count)s notification in %(roomName)s: %(preview)s",
-                "other": "%(count)s notifications in %(roomName)s: %(preview)s"
-            },
-            "empty_description": "You have no visible notifications.",
-            "empty_heading": "You're all caught up",
-            "list_title": "Notification list"
-        },
         "open_space_menu": "Open space menu",
         "primary_filters": "Room list filters",
         "room": {

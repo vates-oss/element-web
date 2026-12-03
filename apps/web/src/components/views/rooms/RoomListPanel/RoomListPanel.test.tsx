@@ -55,9 +55,9 @@ describe("<RoomListPanel />", () => {
         vi.mocked(shouldShowComponent).mockReturnValue(true);
     });
 
-    it("should render the notification list in the notifications metaspace", () => {
+    it("should render the activity list in the activity metaspace", () => {
         client.getNotifTimelineSet = vi.fn().mockReturnValue(null);
-        renderComponent(MetaSpace.Notifications);
+        renderComponent(MetaSpace.Activity);
         expect(screen.getByText("You're all caught up")).toBeInTheDocument();
         expect(screen.queryByRole("listbox", { name: "Room list" })).toBeNull();
     });

@@ -32,7 +32,6 @@ import {
     MatrixEvent,
     SyncState,
     type AccountDataEvents,
-    EventTimelineSet,
 } from "matrix-js-sdk/src/matrix";
 import { ReEmitter } from "matrix-js-sdk/src/ReEmitter";
 import { KnownMembership } from "matrix-js-sdk/src/types";

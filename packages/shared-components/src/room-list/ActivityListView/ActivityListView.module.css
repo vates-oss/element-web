@@ -1,0 +1,92 @@
+/*
+ * Copyright 2026 Element Creations Ltd.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Commercial
+ * Please see LICENSE files in the repository root for full details.
+ */
+
+.root {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.filters {
+    padding: 0 var(--cpd-space-4x) var(--cpd-space-4x) var(--cpd-space-3x);
+    user-select: none;
+}
+
+/* Two lines of text instead of the room list's one */
+.item {
+    min-height: calc(52px + var(--padding-top) + var(--padding-bottom));
+}
+
+.item > div {
+    padding-top: var(--cpd-space-1-5x);
+    padding-bottom: var(--cpd-space-1-5x);
+}
+
+.avatar {
+    position: relative;
+    flex-shrink: 0;
+}
+
+/* The kind of notification, over the bottom right corner of the sender avatar */
+.badge {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 50%;
+    background-color: var(--cpd-color-bg-canvas-default);
+    color: var(--cpd-color-icon-accent-primary);
+    fill: var(--cpd-color-icon-accent-primary);
+}
+
+.reactionBadge {
+    padding: 0;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+}
+
+/* Up to two lines, so that both the sender and the room stay readable */
+.title {
+    flex: 1;
+    min-width: 0;
+    color: var(--cpd-color-text-secondary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.title strong {
+    font-weight: var(--cpd-font-weight-semibold);
+    color: var(--cpd-color-text-primary);
+}
+
+.preview {
+    color: var(--cpd-color-text-secondary);
+}
+
+.unread .preview {
+    color: var(--cpd-color-text-primary);
+}
+
+.meta {
+    flex-shrink: 0;
+    color: var(--cpd-color-text-secondary);
+}
+
+.unreadDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--cpd-color-icon-accent-primary);
+}
