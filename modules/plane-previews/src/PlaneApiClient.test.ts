@@ -192,6 +192,24 @@ describe("PlaneApiClient", () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ["a list", (cycles: unknown[]) => cycles],
+        ["a page of results", (cycles: unknown[]) => ({ count: cycles.length, results: cycles })],
+    ])("gets the cycles in progress, as %s", async (_, body) => {
+        const cycle = { id: "c", name: "December", start_date: null, end_date: null };
+        fetchMock.mockResolvedValue(json(200, body([cycle])));
+
+        await expect(client.getCurrentCycles(INSTANCE, "acme", PROJECT_ID)).resolves.toEqual([cycle]);
+        expect(requestedUrls()).toEqual([`${API}/projects/${PROJECT_ID}/cycles/?cycle_view=current`]);
+    });
+
+    it("gets no cycles in progress without a credential", async () => {
+        credentials.getAuthHeaders.mockResolvedValue(null);
+
+        await expect(client.getCurrentCycles(INSTANCE, "acme", PROJECT_ID)).resolves.toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("accepts a project with its description and cover, or with none", async () => {
         const project = {
             ...PROJECT,

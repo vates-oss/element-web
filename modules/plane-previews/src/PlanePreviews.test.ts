@@ -9,9 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
-import type { PlaneProject, PlaneWorkItem } from "./planeApiSchemas";
+import type { PlaneCycle, PlaneProject, PlaneWorkItem } from "./planeApiSchemas";
 import { PlanePreviews } from "./PlanePreviews";
-import type { CycleRef, ProjectRef, WorkItemByIdentifier } from "./planeLinks";
+import type { ActiveCycleRef, CycleRef, ProjectRef, WorkItemByIdentifier } from "./planeLinks";
 
 const INSTANCE = "https://plane.example.com";
 const LINK = `${INSTANCE}/acme/browse/TEST-3/`;
@@ -28,6 +28,9 @@ const PROJECT_REF: ProjectRef = { kind: "project", instance: INSTANCE, workspace
 const CYCLE_LINK = `${INSTANCE}/acme/projects/p/cycles/c/`;
 const CYCLE_REF: CycleRef = { kind: "cycle", instance: INSTANCE, workspace: "acme", projectId: "p", cycleId: "c" };
 
+const ACTIVE_CYCLE_LINK = `${INSTANCE}/acme/projects/p/cycles/active/`;
+const ACTIVE_CYCLE_REF: ActiveCycleRef = { kind: "activeCycle", instance: INSTANCE, workspace: "acme", projectId: "p" };
+
 const PROJECT: PlaneProject = { id: "p", name: "Test project", identifier: "TEST" };
 const workItem = (sequenceId: number): PlaneWorkItem => ({
     id: `w${sequenceId}`,
@@ -41,6 +44,7 @@ describe("PlanePreviews", () => {
         getWorkItem: vi.fn<PlaneApiClient["getWorkItem"]>(),
         getProject: vi.fn<PlaneApiClient["getProject"]>(),
         getCycle: vi.fn<PlaneApiClient["getCycle"]>(),
+        getCurrentCycles: vi.fn<PlaneApiClient["getCurrentCycles"]>(),
     };
     const onCredentialRefused = vi.fn<(instance: string) => void>();
     let previews: PlanePreviews;
@@ -147,6 +151,64 @@ describe("PlanePreviews", () => {
         previews.clear();
         await expect(previews.getPreview(CYCLE_LINK, CYCLE_REF)).resolves.toBeNull();
         expect(client.getProject).not.toHaveBeenCalled();
+    });
+
+    describe("active cycle", () => {
+        const cycle = (name: string, start: string, end: string): PlaneCycle => ({
+            id: name,
+            name,
+            start_date: start,
+            end_date: end,
+        });
+
+        beforeEach(() => {
+            vi.useFakeTimers({ now: new Date("2026-12-03T12:00:00Z"), toFake: ["Date"] });
+        });
+
+        it("previews the cycle in progress, named as the active cycle", async () => {
+            client.getCurrentCycles.mockResolvedValue([
+                cycle("December", "2026-11-30T23:00:01Z", "2026-12-31T22:59:00Z"),
+            ]);
+
+            await expect(previews.getPreview(ACTIVE_CYCLE_LINK, ACTIVE_CYCLE_REF)).resolves.toMatchObject({
+                link: ACTIVE_CYCLE_LINK,
+                title: "active_cycle",
+                siteName: "Plane · Test project",
+                description: expect.stringContaining("cycle_status_current"),
+            });
+            expect(client.getCurrentCycles).toHaveBeenCalledWith(INSTANCE, "acme", "p");
+        });
+
+        it("picks the cycle in progress when Plane lists other cycles", async () => {
+            const translate = vi.fn((key: string, variables?: Record<string, unknown>) => `${key} ${variables?.name}`);
+            previews = new PlanePreviews(client as unknown as PlaneApiClient, translate, () => "en", false);
+            client.getCurrentCycles.mockResolvedValue([
+                cycle("November", "2026-10-31T23:00:01Z", "2026-11-30T22:59:00Z"),
+                cycle("December", "2026-11-30T23:00:01Z", "2026-12-31T22:59:00Z"),
+            ]);
+
+            await expect(previews.getPreview(ACTIVE_CYCLE_LINK, ACTIVE_CYCLE_REF)).resolves.toMatchObject({
+                title: "active_cycle December",
+            });
+        });
+
+        it("previews the project when no cycle is in progress", async () => {
+            client.getCurrentCycles.mockResolvedValue([]);
+
+            await expect(previews.getPreview(ACTIVE_CYCLE_LINK, ACTIVE_CYCLE_REF)).resolves.toMatchObject({
+                link: ACTIVE_CYCLE_LINK,
+                title: "Test project",
+                siteName: "Plane · TEST",
+            });
+        });
+
+        it("returns null without a credential", async () => {
+            vi.spyOn(console, "debug").mockImplementation(() => {});
+            client.getCurrentCycles.mockResolvedValue(null);
+
+            await expect(previews.getPreview(ACTIVE_CYCLE_LINK, ACTIVE_CYCLE_REF)).resolves.toBeNull();
+            expect(client.getProject).not.toHaveBeenCalled();
+        });
     });
 
     it("fetches again after clear", async () => {

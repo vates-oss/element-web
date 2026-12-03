@@ -1,5 +1,6 @@
 {
     "en": {
+        "active_cycle": "Active cycle: %(name)s",
         "assigned_to": "Assigned to %(names)s",
         "connect_invitation": "Connect your Plane account on %(host)s to preview this link",
         "cycle_progress": "%(completed)s/%(total)s work items done",
@@ -29,6 +30,7 @@
         "state_group_unstarted": "Todo"
     },
     "fr": {
+        "active_cycle": "Cycle actif : %(name)s",
         "assigned_to": "Assigné à %(names)s",
         "connect_invitation": "Connectez votre compte Plane sur %(host)s pour voir l'aperçu de ce lien",
         "cycle_progress": "%(completed)s/%(total)s work items terminés",

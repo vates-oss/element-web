@@ -11,6 +11,7 @@ import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneCredentialProvider } from "./PlaneCredentialProvider";
 import {
     type PlaneCycle,
+    PlaneCycleListSchema,
     PlaneCycleSchema,
     type PlaneProject,
     PlaneProjectSchema,
@@ -118,6 +119,26 @@ export class PlaneApiClient {
 
         const project = `${workspaceUrl(instance, workspace)}/projects/${encodeURIComponent(projectId)}`;
         return await this.get(instance, `${project}/cycles/${encodeURIComponent(cycleId)}/`, headers, PlaneCycleSchema);
+    }
+
+    /**
+     * Fetch the cycles in progress in a project. Plane does not let cycles of a project overlap, so there is at
+     * most one.
+     * @returns the cycles, or null if the user has no credential for the instance.
+     * @throws PlaneApiError on an HTTP error, or while the instance is rate limited; another error if Plane is
+     *   unreachable or answers unexpected data.
+     */
+    public async getCurrentCycles(
+        instance: string,
+        workspace: string,
+        projectId: string,
+    ): Promise<PlaneCycle[] | null> {
+        const headers = await this.credentials.getAuthHeaders(instance);
+        if (!headers) return null;
+
+        const project = `${workspaceUrl(instance, workspace)}/projects/${encodeURIComponent(projectId)}`;
+        const cycles = await this.get(instance, `${project}/cycles/?cycle_view=current`, headers, PlaneCycleListSchema);
+        return Array.isArray(cycles) ? cycles : cycles.results;
     }
 
     private async get<T>(

@@ -34,14 +34,8 @@ export function toCyclePreview(
     const end = parseDate(cycle.end_date);
     const parts: string[] = [];
 
-    let status: CycleStatus = "draft";
-    if (start && end) {
-        parts.push(dateRange(start, end, language, project.timezone));
-        if (now < start) status = "upcoming";
-        else if (now > end) status = "completed";
-        else status = "current";
-    }
-    parts.push(translate(`cycle_status_${status}`));
+    if (start && end) parts.push(dateRange(start, end, language, project.timezone));
+    parts.push(translate(`cycle_status_${cycleStatus(cycle, now)}`));
 
     if (cycle.total_issues) {
         parts.push(translate("cycle_progress", { completed: cycle.completed_issues ?? 0, total: cycle.total_issues }));
@@ -55,6 +49,16 @@ export function toCyclePreview(
         description: parts.join(" · "),
         bundleMode: "url-only",
     };
+}
+
+/** Where a cycle stands at a given time, from its dates. */
+export function cycleStatus(cycle: PlaneCycle, now: Date = new Date()): CycleStatus {
+    const start = parseDate(cycle.start_date);
+    const end = parseDate(cycle.end_date);
+    if (!start || !end) return "draft";
+    if (now < start) return "upcoming";
+    if (now > end) return "completed";
+    return "current";
 }
 
 function parseDate(value: string | null | undefined): Date | undefined {

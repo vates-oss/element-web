@@ -8,8 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import type { PlaneProject } from "./planeApiSchemas";
-import { toCyclePreview } from "./cyclePreview";
-import type { CycleRef, PlaneLink, ProjectRef, WorkItemRef } from "./planeLinks";
+import { cycleStatus, toCyclePreview } from "./cyclePreview";
+import type { ActiveCycleRef, CycleRef, PlaneLink, ProjectRef, WorkItemRef } from "./planeLinks";
 import { toProjectPreview } from "./projectPreview";
 import { TtlCache } from "./TtlCache";
 import type { Translate, UrlPreview } from "./urlPreview";
@@ -112,6 +112,8 @@ export class PlanePreviews {
                 return await this.buildProjectPreview(link, ref);
             case "cycle":
                 return await this.buildCyclePreview(link, ref);
+            case "activeCycle":
+                return await this.buildActiveCyclePreview(link, ref);
         }
     }
 
@@ -136,6 +138,33 @@ export class PlanePreviews {
         return toCyclePreview(link, cycle, project, this.translate, this.language(), this.showTooltipOnLink);
     }
 
+    /**
+     * Preview the cycle in progress, named as the active cycle since the link follows whichever cycle is in
+     * progress. Without one, preview the project instead.
+     */
+    private async buildActiveCyclePreview(link: string, ref: ActiveCycleRef): Promise<UrlPreview | null> {
+        const cycles = await this.client.getCurrentCycles(ref.instance, ref.workspace, ref.projectId);
+        if (!cycles) return null;
+        const project = await this.getProject(ref.instance, ref.workspace, ref.projectId);
+        if (!project) return null;
+
+        // Check the dates too, in case the instance ignores the filter and lists every cycle.
+        const now = new Date();
+        const cycle = cycles.find((candidate) => cycleStatus(candidate, now) === "current");
+        if (!cycle) return toProjectPreview(link, ref.instance, project, this.showTooltipOnLink);
+
+        const preview = toCyclePreview(
+            link,
+            cycle,
+            project,
+            this.translate,
+            this.language(),
+            this.showTooltipOnLink,
+            now,
+        );
+        return { ...preview, title: this.translate("active_cycle", { name: cycle.name }) };
+    }
+
     private getProject(instance: string, workspace: string, projectId: string): Promise<PlaneProject | null> {
         return this.projects.get(`${instance}/${workspace}/${projectId}`, () =>
             this.client.getProject(instance, workspace, projectId),
@@ -152,6 +181,7 @@ function linkKey(ref: PlaneLink): string {
         case "workItemIds":
             return `${base}/${ref.projectId}/${ref.workItemId}`;
         case "project":
+        case "activeCycle":
             return `${base}/${ref.projectId}`;
         case "cycle":
             return `${base}/${ref.projectId}/${ref.cycleId}`;

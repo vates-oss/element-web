@@ -59,8 +59,19 @@ export interface CycleRef {
     cycleId: string;
 }
 
+/** The cycle in progress in a project, from a `/{workspace}/projects/{projectId}/cycles/active/` link. */
+export interface ActiveCycleRef {
+    kind: "activeCycle";
+    /** Origin of the Plane instance. */
+    instance: string;
+    /** Workspace slug. */
+    workspace: string;
+    /** Project UUID. */
+    projectId: string;
+}
+
 /** A Plane object found in a link, which the module can preview. */
-export type PlaneLink = WorkItemRef | ProjectRef | CycleRef;
+export type PlaneLink = WorkItemRef | ProjectRef | CycleRef | ActiveCycleRef;
 
 const WORKSPACE = "[A-Za-z0-9_-]+";
 const IDENTIFIER = "[A-Za-z0-9]+-[0-9]+";
@@ -80,7 +91,7 @@ const PROJECT_TABS = ["issues", "cycles", "modules", "views", "pages", "intake",
 const PAGE_PATHS = [
     `browse/${IDENTIFIER}`,
     `projects/${UUID}/issues/${UUID}`,
-    `projects/${UUID}/cycles/${UUID}`,
+    `projects/${UUID}/cycles/(?:${UUID}|active)`,
     `projects/${UUID}(?:/(?:${PROJECT_TABS.join("|")}))?`,
 ];
 
@@ -188,6 +199,16 @@ export function parsePlaneLink(link: string, instances: string[]): PlaneLink | n
             projectId: segments[2].toLowerCase(),
             cycleId: segments[4].toLowerCase(),
         };
+    }
+
+    if (
+        segments.length === 5 &&
+        segments[1] === "projects" &&
+        UUID_RE.test(segments[2]) &&
+        segments[3] === "cycles" &&
+        segments[4] === "active"
+    ) {
+        return { kind: "activeCycle", instance: url.origin, workspace, projectId: segments[2].toLowerCase() };
     }
 
     if (

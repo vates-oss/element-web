@@ -30,7 +30,9 @@ Recognised links:
 - projects: `/{workspace}/projects/{projectId}/` and its tabs (`issues/`, `cycles/`, `modules/`, `views/`, `pages/`,
   `intake/`, `overview/`). The preview shows the project's name, description and cover image;
 - cycles: `/{workspace}/projects/{projectId}/cycles/{cycleId}/`. The preview shows the cycle's name, dates (in the
-  project's time zone), status and progress.
+  project's time zone), status and progress;
+- the active cycle: `/{workspace}/projects/{projectId}/cycles/active/`. The preview shows the cycle in progress when
+  it is rendered, or the project when there is none.
 
 ```json
 {

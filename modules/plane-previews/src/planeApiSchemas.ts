@@ -66,6 +66,12 @@ export const PlaneCycleSchema = z.looseObject({
     completed_issues: z.optional(z.nullable(z.number())),
 });
 
+/** Cycles from `/projects/{projectId}/cycles/`: a list, or a page of results depending on the query. */
+export const PlaneCycleListSchema = z.union([
+    z.array(PlaneCycleSchema),
+    z.looseObject({ results: z.array(PlaneCycleSchema) }),
+]);
+
 /** The user a credential belongs to, from `/users/me/`. */
 export const PlaneUserSchema = z.looseObject({
     id: z.string(),
