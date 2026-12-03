@@ -1,0 +1,37 @@
+{
+    "name": "@element-hq/element-web-module-plane-previews",
+    "private": true,
+    "version": "0.1.0",
+    "type": "module",
+    "main": "lib/index.js",
+    "license": "SEE LICENSE IN README.md",
+    "scripts": {
+        "build": "nx build",
+        "lint:types": "nx lint:types",
+        "i18n:sort": "matrix-sort-i18n src/translations.json",
+        "i18n:lint": "oxfmt src/translations.json",
+        "test:unit": "nx test:unit"
+    },
+    "devDependencies": {
+        "@element-hq/element-web-module-api": "workspace:*",
+        "@testing-library/jest-dom": "^7.0.0",
+        "@testing-library/react": "^16.3.2",
+        "@testing-library/user-event": "^14.6.1",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@vitejs/plugin-react": "catalog:",
+        "happy-dom": "^21.0.0",
+        "matrix-web-i18n": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "dependencies": {
+        "@vector-im/compound-design-tokens": "^11.0.0",
+        "@vector-im/compound-web": "^10.0.0",
+        "zod": "^4.0.0"
+    }
+}

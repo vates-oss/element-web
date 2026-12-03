@@ -112,6 +112,32 @@ describe("attachUrlPreviews", () => {
         );
     });
 
+    it("does not bundle an image without an mxc url", async () => {
+        const content = makeContent();
+        await attachUrlPreviews(
+            mxClient,
+            mxRoom,
+            snapshot({
+                imageFull: "https://example.com/full.png",
+                imageType: "image/png",
+                fileSize: 1234,
+                width: 100,
+                height: 50,
+                playable: false,
+            }),
+            content,
+            true,
+        );
+
+        const bundle = content["com.beeper.linkpreviews"]![0];
+        expect(bundle["og:title"]).toEqual("Example");
+        expect(bundle["og:image"]).toBeUndefined();
+        expect(bundle["og:image:width"]).toBeUndefined();
+        expect(bundle["og:image:height"]).toBeUndefined();
+        expect(bundle["og:image:type"]).toBeUndefined();
+        expect(bundle["matrix:image:size"]).toBeUndefined();
+    });
+
     it("reuses the bundled EncryptedFile instead of re-uploading when editing in an encrypted room", async () => {
         vi.spyOn(mxRoom, "hasEncryptionStateEvent").mockReturnValue(true);
         // the encrypted path shows a pending event while it uploads
@@ -192,6 +218,33 @@ describe("attachUrlPreviews", () => {
         expect(content["com.beeper.linkpreviews"]![0]).toEqual(
             expect.objectContaining({ "og:title": "From the module", "custom:field": 7 }),
         );
+    });
+
+    // A "url-only" preview depends on who views it, so the sender's title, description and image stay out.
+    it("bundles only the url of a url-only preview", async () => {
+        const content = makeContent();
+        const snap = snapshot({ imageFull: "https://example.com/full.png", mxcImageFull: "mxc://server/img" });
+        const entry = snap.entries[0] as { preview: UrlPreview };
+        entry.preview.ogUrl = "https://example.com/canonical";
+        entry.preview.bundleMode = "url-only";
+
+        await attachUrlPreviews(mxClient, mxRoom, snap, content, true);
+
+        expect(content["com.beeper.linkpreviews"]).toEqual([{ matched_url: "https://example.com" }]);
+    });
+
+    it("merges additionalBundleContent into a url-only bundle", async () => {
+        const content = makeContent();
+        const snap = snapshot();
+        const entry = snap.entries[0] as { preview: UrlPreview };
+        entry.preview.bundleMode = "url-only";
+        entry.preview.additionalBundleContent = { "custom:field": 7 };
+
+        await attachUrlPreviews(mxClient, mxRoom, snap, content, true);
+
+        expect(content["com.beeper.linkpreviews"]).toEqual([
+            { "matched_url": "https://example.com", "custom:field": 7 },
+        ]);
     });
 });
 
@@ -409,6 +462,20 @@ describe("attachUrlPreviews in an encrypted room", () => {
         expect(content["com.beeper.linkpreviews"]![0]["beeper:image:encryption"]).toBeUndefined();
         expect(uploadFile).not.toHaveBeenCalled();
         expect(consoleError).toHaveBeenCalled();
+    });
+
+    // Nothing of a url-only preview is bundled, so its image is neither uploaded nor waited for.
+    it("does not upload the image of a url-only preview", async () => {
+        const content = makeContent();
+        const snap = snapshot(IMAGE);
+        (snap.entries[0] as { preview: UrlPreview }).preview.bundleMode = "url-only";
+
+        expect(await attachUrlPreviews(mxClient, mxRoom, snap, content, true)).toBe(false);
+
+        expect(content["com.beeper.linkpreviews"]).toEqual([{ matched_url: "https://example.com" }]);
+        expect(fetchMock.callHistory.called(IMAGE_HTTP_URL)).toBe(false);
+        expect(uploadFile).not.toHaveBeenCalled();
+        expect(mxRoom.addPendingEvent).not.toHaveBeenCalled();
     });
 
     // Unencrypted rooms take the plain mxc:// path even though the same code runs.
