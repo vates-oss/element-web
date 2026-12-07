@@ -27,7 +27,7 @@ RUN --mount=type=bind,source=.git,target=/src/.git /src/scripts/docker-link-repo
 # and resetting them would cause the build step below to reinstall the non-linked versions.
 COPY --link --exclude=.git --exclude=apps/web/docker --exclude=pnpm-lock.yaml --exclude=apps/web/package.json . /src
 RUN --mount=type=bind,source=.git,target=/src/.git /src/scripts/docker-package.sh
-# Build authenticated Plan Previews module
+# Build authenticated Plane Previews module
 RUN pnpm --dir modules/plane-previews build
 
 # Copy the config now so that we don't create another layer in the app image
