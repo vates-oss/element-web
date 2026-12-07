@@ -28,8 +28,10 @@ server {
         root /tmp/element-web-config;
         add_header Cache-Control "no-cache";
     }
+    # Modules keep the same path from one version to the next: have browsers check for a new copy.
     location /modules {
         alias /modules;
+        add_header Cache-Control "no-cache";
     }
     # redirect server error pages to the static page /50x.html
     #
