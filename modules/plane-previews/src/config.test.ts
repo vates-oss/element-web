@@ -28,6 +28,7 @@ describe("parsePlanePreviewsConfig", () => {
         expect(
             parsePlanePreviewsConfig({ instances: ["https://plane.example.com"], auth: { oauth: OAUTH } }).oauth,
         ).toEqual({
+            instance: "https://plane.example.com",
             clientId: "client",
             redirectUri: "https://element.example.com/plane-oauth-callback.html",
             tokenExchangeUrl: "https://auth.example.com/plane/token",
@@ -41,6 +42,14 @@ describe("parsePlanePreviewsConfig", () => {
             auth: { oauth: { ...OAUTH, scope: "projects:read projects.work_items:read" } },
         });
         expect(config.oauth?.scope).toBe("projects:read projects.work_items:read");
+    });
+
+    it("reads the instance of the OAuth app, as an origin", () => {
+        const config = parsePlanePreviewsConfig({
+            instances: ["https://plane.example.com", "http://plane.vm.test"],
+            auth: { oauth: { ...OAUTH, instance: "HTTP://plane.vm.test/" } },
+        });
+        expect(config.oauth?.instance).toBe("http://plane.vm.test");
     });
 
     it("accepts OAuth only", () => {
@@ -80,6 +89,24 @@ describe("parsePlanePreviewsConfig", () => {
         [
             "OAuth without a client id",
             { instances: ["https://plane.example.com"], auth: { oauth: { ...OAUTH, client_id: "" } } },
+        ],
+        [
+            "OAuth without its instance among several",
+            { instances: ["https://plane.example.com", "http://plane.vm.test"], auth: { oauth: OAUTH } },
+        ],
+        [
+            "OAuth on an instance that is not configured",
+            {
+                instances: ["https://plane.example.com"],
+                auth: { oauth: { ...OAUTH, instance: "https://other.example.com" } },
+            },
+        ],
+        [
+            "OAuth on an instance with a path",
+            {
+                instances: ["https://plane.example.com"],
+                auth: { oauth: { ...OAUTH, instance: "https://plane.example.com/acme" } },
+            },
         ],
         [
             "OAuth with an invalid token exchange URL",

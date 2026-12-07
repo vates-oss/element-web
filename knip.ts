@@ -111,6 +111,12 @@ export default {
                 "!src/setupTests.ts!",
             ],
         },
+        "modules/plane-previews": {
+            // The example token exchange endpoint runs on its own, outside Element. The module's own entries
+            // come from its Vite config.
+            entry: ["token-exchange/server.mjs!"],
+            project: ["**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,pcss}!", "!e2e/**!", "!src/setupTests.ts!"],
+        },
         ".": {
             entry: ["docs/**"],
             project: ["**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,pcss}!", "!scripts/**!"],

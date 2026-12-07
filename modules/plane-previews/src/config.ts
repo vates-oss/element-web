@@ -18,6 +18,7 @@ export const DEFAULT_OAUTH_SCOPE = "read";
 const NonEmptyString = z.string().check(z.minLength(1));
 
 const OAuthConfigSchema = z.looseObject({
+    instance: z.optional(NonEmptyString),
     client_id: NonEmptyString,
     redirect_uri: NonEmptyString,
     token_exchange_url: NonEmptyString,
@@ -42,6 +43,8 @@ declare module "@element-hq/element-web-module-api" {
 
 /** OAuth settings, used by Element Web only. */
 export interface PlaneOAuthConfig {
+    /** Origin of the Plane instance the OAuth app is registered on: one of the configured instances. */
+    instance: string;
     /** Client id of the OAuth app registered in Plane. */
     clientId: string;
     /** Callback page Plane redirects to after consent. */
@@ -80,10 +83,10 @@ function parseHttpUrl(value: string, field: string): URL {
  * Normalise an instance URL to its origin. Plane must be served at the root of its origin, since its
  * links and API paths start right after the host.
  */
-function parseInstance(value: string): string {
-    const url = parseHttpUrl(value, "instances");
+function parseInstance(value: string, field = "instances"): string {
+    const url = parseHttpUrl(value, field);
     if (url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
-        throw new Error(`"instances" entries must be bare origins, like https://plane.example.com: ${value}`);
+        throw new Error(`"${field}" must hold bare origins, like https://plane.example.com: ${value}`);
     }
     return url.origin;
 }
@@ -98,12 +101,14 @@ export function parsePlanePreviewsConfig(value: unknown): PlanePreviewsConfig {
         throw new Error(`Errors in the module configuration for "${CONFIG_KEY}": ${result.error.message}`);
     }
 
-    const { instances, auth } = result.data;
+    const { auth } = result.data;
+    const instances = [...new Set(result.data.instances.map((value) => parseInstance(value)))];
     const pat = auth?.pat ?? true;
 
     let oauth: PlaneOAuthConfig | undefined;
     if (auth?.oauth) {
         oauth = {
+            instance: parseOAuthInstance(auth.oauth.instance, instances),
             clientId: auth.oauth.client_id,
             redirectUri: parseHttpUrl(auth.oauth.redirect_uri, "auth.oauth.redirect_uri").toString(),
             tokenExchangeUrl: parseHttpUrl(auth.oauth.token_exchange_url, "auth.oauth.token_exchange_url").toString(),
@@ -115,9 +120,21 @@ export function parsePlanePreviewsConfig(value: unknown): PlanePreviewsConfig {
         throw new Error(`"${CONFIG_KEY}": enable at least one of "auth.pat" or "auth.oauth"`);
     }
 
-    return {
-        instances: [...new Set(instances.map(parseInstance))],
-        pat,
-        oauth,
-    };
+    return { instances, pat, oauth };
+}
+
+/**
+ * The instance an OAuth app is registered on: an OAuth app only exists on one instance. It may be left out when
+ * only one instance is configured.
+ */
+function parseOAuthInstance(value: string | undefined, instances: string[]): string {
+    if (value === undefined) {
+        if (instances.length === 1) return instances[0];
+        throw new Error(`"auth.oauth.instance" is required when several instances are configured`);
+    }
+    const instance = parseInstance(value, "auth.oauth.instance");
+    if (!instances.includes(instance)) {
+        throw new Error(`"auth.oauth.instance" must be one of "instances": ${value}`);
+    }
+    return instance;
 }

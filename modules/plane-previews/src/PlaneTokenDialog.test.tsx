@@ -10,9 +10,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { I18nApi } from "@element-hq/element-web-module-api";
 
-import type { PersonalTokens } from "./PersonalTokens";
+import type { PlaneAccounts } from "./PlaneAccounts";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
+import { PlaneOAuth, PlaneOAuthError } from "./PlaneOAuth";
 import { PlaneTokenDialog } from "./PlaneTokenDialog";
 
 const INSTANCE = "https://plane.example.com";
@@ -21,22 +22,33 @@ const i18n = {
     translate: (key: string, variables?: { host?: string }) => `${key} ${variables?.host ?? ""}`.trim(),
 } as unknown as I18nApi;
 
-const renderDialog = () => {
+const renderDialog = ({
+    personalToken = true,
+    oauth = false,
+    mode = undefined,
+}: { personalToken?: boolean; oauth?: boolean; mode?: "oauth" | "token" } = {}) => {
     const client = { getApiTokenUser: vi.fn<PlaneApiClient["getApiTokenUser"]>() };
-    const tokens = { setToken: vi.fn<PersonalTokens["setToken"]>().mockResolvedValue(undefined) };
+    const accounts = {
+        canUsePersonalToken: personalToken,
+        canUseOAuth: vi.fn(() => oauth),
+        connectWithToken: vi.fn<PlaneAccounts["connectWithToken"]>().mockResolvedValue(undefined),
+        connectWithOAuth: vi.fn<PlaneAccounts["connectWithOAuth"]>(),
+        getMode: vi.fn(() => mode),
+        disconnect: vi.fn<PlaneAccounts["disconnect"]>().mockResolvedValue(undefined),
+    };
     const onSubmit = vi.fn();
     const onCancel = vi.fn();
     render(
         <PlaneTokenDialog
             instance={INSTANCE}
             client={client as unknown as PlaneApiClient}
-            tokens={tokens as unknown as PersonalTokens}
+            accounts={accounts as unknown as PlaneAccounts}
             i18n={i18n}
             onSubmit={onSubmit}
             onCancel={onCancel}
         />,
     );
-    return { client, tokens, onSubmit, onCancel };
+    return { client, accounts, onSubmit, onCancel };
 };
 
 const submitToken = async (token: string): Promise<void> => {
@@ -68,24 +80,24 @@ describe("PlaneTokenDialog", () => {
     });
 
     it("checks the token with Plane, then saves it", async () => {
-        const { client, tokens, onSubmit } = renderDialog();
+        const { client, accounts, onSubmit } = renderDialog();
         client.getApiTokenUser.mockResolvedValue({ id: "u" });
 
         await submitToken("  plane_api_a ");
 
         expect(client.getApiTokenUser).toHaveBeenCalledWith(INSTANCE, "plane_api_a");
-        expect(tokens.setToken).toHaveBeenCalledWith(INSTANCE, "plane_api_a");
+        expect(accounts.connectWithToken).toHaveBeenCalledWith(INSTANCE, "plane_api_a");
         expect(onSubmit).toHaveBeenCalledWith(true);
     });
 
     it("does not save a token Plane refuses", async () => {
-        const { client, tokens, onSubmit } = renderDialog();
+        const { client, accounts, onSubmit } = renderDialog();
         client.getApiTokenUser.mockRejectedValue(new PlaneApiError(403, INSTANCE));
 
         await submitToken("plane_api_bad");
 
         expect(await screen.findByText("dialog_rejected")).toBeInTheDocument();
-        expect(tokens.setToken).not.toHaveBeenCalled();
+        expect(accounts.connectWithToken).not.toHaveBeenCalled();
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -104,5 +116,114 @@ describe("PlaneTokenDialog", () => {
         const { onCancel } = renderDialog();
         await userEvent.click(screen.getByRole("button", { name: "dialog_cancel" }));
         expect(onCancel).toHaveBeenCalled();
+    });
+
+    it("offers only the personal token without an OAuth app for the instance", () => {
+        renderDialog();
+        expect(screen.queryByRole("button", { name: "dialog_oauth_connect" })).not.toBeInTheDocument();
+        expect(screen.queryByText("dialog_token_separator")).not.toBeInTheDocument();
+    });
+
+    it("tells how the user is connected, and disconnects", async () => {
+        const { accounts, onSubmit } = renderDialog({ oauth: true, mode: "token" });
+        expect(screen.getByText("dialog_connected_token plane.example.com")).toBeInTheDocument();
+        // The other way to connect stays on offer, to switch to it.
+        expect(screen.getByRole("button", { name: "dialog_oauth_connect" })).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: "dialog_disconnect" }));
+
+        expect(accounts.disconnect).toHaveBeenCalledWith(INSTANCE);
+        expect(onSubmit).toHaveBeenCalledWith(true);
+    });
+
+    it("tells about an OAuth connection", () => {
+        renderDialog({ oauth: true, mode: "oauth" });
+        expect(screen.getByText("dialog_connected_oauth plane.example.com")).toBeInTheDocument();
+    });
+
+    it("offers no disconnection when not connected", () => {
+        renderDialog();
+        expect(screen.queryByRole("button", { name: "dialog_disconnect" })).not.toBeInTheDocument();
+    });
+
+    describe("OAuth", () => {
+        const popup = { close: vi.fn() };
+
+        const connect = async () => {
+            vi.spyOn(PlaneOAuth, "openWindow").mockReturnValue(popup as unknown as Window);
+            await userEvent.click(screen.getByRole("button", { name: "dialog_oauth_connect" }));
+        };
+
+        it("offers both ways to connect", () => {
+            renderDialog({ oauth: true });
+            expect(screen.getByRole("button", { name: "dialog_oauth_connect" })).toBeInTheDocument();
+            expect(screen.getByText("dialog_token_separator")).toBeInTheDocument();
+            expect(screen.getByLabelText("dialog_token_label")).toBeInTheDocument();
+        });
+
+        it("offers only OAuth when personal tokens are disabled", async () => {
+            const { onCancel } = renderDialog({ oauth: true, personalToken: false });
+            expect(screen.queryByLabelText("dialog_token_label")).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole("button", { name: "dialog_cancel" }));
+            expect(onCancel).toHaveBeenCalled();
+        });
+
+        it("connects in the Plane window and closes", async () => {
+            const { accounts, onSubmit } = renderDialog({ oauth: true });
+            accounts.connectWithOAuth.mockResolvedValue(undefined);
+
+            await connect();
+
+            expect(accounts.connectWithOAuth).toHaveBeenCalledWith(INSTANCE, popup, expect.any(AbortSignal));
+            expect(onSubmit).toHaveBeenCalledWith(true);
+        });
+
+        it("waits for the user's answer, and can stop waiting", async () => {
+            const { accounts, onSubmit } = renderDialog({ oauth: true });
+            accounts.connectWithOAuth.mockImplementation(
+                (_instance, _popup, signal) =>
+                    new Promise((_resolve, reject) => signal?.addEventListener("abort", () => reject(signal.reason))),
+            );
+
+            await connect();
+            expect(screen.getByRole("status")).toHaveTextContent("dialog_oauth_waiting");
+            expect(screen.getByRole("button", { name: "dialog_oauth_connect" })).toHaveAttribute(
+                "aria-disabled",
+                "true",
+            );
+
+            await userEvent.click(screen.getByRole("button", { name: "dialog_oauth_stop" }));
+
+            const signal = accounts.connectWithOAuth.mock.calls[0][2]!;
+            expect(signal.aborted).toBe(true);
+            expect(popup.close).toHaveBeenCalled();
+            expect(screen.queryByRole("status")).not.toBeInTheDocument();
+            expect(onSubmit).not.toHaveBeenCalled();
+        });
+
+        it("tells when the browser blocks the window", async () => {
+            const { accounts } = renderDialog({ oauth: true });
+            vi.spyOn(PlaneOAuth, "openWindow").mockReturnValue(null);
+
+            await userEvent.click(screen.getByRole("button", { name: "dialog_oauth_connect" }));
+
+            expect(screen.getByRole("alert")).toHaveTextContent("dialog_oauth_blocked");
+            expect(accounts.connectWithOAuth).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ["a refusal", new PlaneOAuthError("denied", "refused"), "dialog_oauth_denied"],
+            ["a failure", new PlaneOAuthError("failed", "exchange failed"), "dialog_oauth_failed"],
+        ])("tells about %s and closes the window", async (_, error, message) => {
+            vi.spyOn(console, "warn").mockImplementation(() => {});
+            const { accounts, onSubmit } = renderDialog({ oauth: true });
+            accounts.connectWithOAuth.mockRejectedValue(error);
+
+            await connect();
+
+            expect(await screen.findByRole("alert")).toHaveTextContent(message);
+            expect(popup.close).toHaveBeenCalled();
+            expect(onSubmit).not.toHaveBeenCalled();
+        });
     });
 });

@@ -13,9 +13,13 @@ import baseConfig from "@element-hq/element-web-module-api/vite.base.ts";
 export default mergeConfig(baseConfig, {
     build: {
         lib: {
-            entry: fileURLToPath(import.meta.resolve("./src/index.ts")),
+            entry: {
+                "index": fileURLToPath(import.meta.resolve("./src/index.ts")),
+                // Script of public/plane-oauth-callback.html, the page Plane redirects to after OAuth consent.
+                "plane-oauth-callback": fileURLToPath(import.meta.resolve("./src/oauthCallbackPage.ts")),
+            },
             name: "element-web-module-plane-previews",
-            fileName: "index",
+            fileName: (_format: string, entryName: string) => `${entryName}.js`,
             formats: ["es"],
         },
     },

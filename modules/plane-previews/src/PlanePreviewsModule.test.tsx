@@ -21,6 +21,11 @@ import { PlaneTokenDialog } from "./PlaneTokenDialog";
 
 const INSTANCE = "https://plane.example.com";
 const LINK = `${INSTANCE}/acme/browse/TEST-3/`;
+const OAUTH = {
+    client_id: "client",
+    redirect_uri: "https://element.example.com/modules/plane-previews/plane-oauth-callback.html",
+    token_exchange_url: "https://auth.example.com/plane/token",
+};
 
 const createApi = (config: unknown, storedTokens: string | null = null) => {
     const registerPreviewHandler = vi.fn<(regex: RegExp, handler: UrlPreviewHandler) => void>();
@@ -28,19 +33,20 @@ const createApi = (config: unknown, storedTokens: string | null = null) => {
         vi.fn<(filter: (event: MatrixEvent) => boolean, renderer: CustomMessageRenderFunction) => void>();
     const registerLanguage = vi.fn();
     const openDialog = vi.fn();
+    const registerSettings = vi.fn();
     const api = {
         config: { get: () => config },
         urlPreviews: { registerPreviewHandler },
         i18n: { namespaced: () => ({ registerLanguage, translate: (key: string) => key }) },
         settings: {
-            registerSettings: vi.fn(),
+            registerSettings,
             getValueWatchable: () => new Watchable(storedTokens),
             setValue: vi.fn(),
         },
         customComponents: { registerMessageRenderer },
         openDialog,
     } as unknown as Api;
-    return { api, registerPreviewHandler, registerMessageRenderer, registerLanguage, openDialog };
+    return { api, registerPreviewHandler, registerMessageRenderer, registerLanguage, openDialog, registerSettings };
 };
 
 const message = (body: string, type = "m.room.message"): MatrixEvent =>
@@ -116,6 +122,62 @@ describe("PlanePreviewsModule", () => {
         );
     });
 
+    it("registers its settings on the device only", async () => {
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        const { api, registerSettings } = createApi({ instances: [INSTANCE] });
+
+        await new PlanePreviewsModule(api).load();
+
+        expect(registerSettings).toHaveBeenCalledTimes(1);
+        const settings = registerSettings.mock.calls[0][0];
+        expect(Object.keys(settings).sort()).toEqual([
+            "module.planePreviews.apiTokens",
+            "module.planePreviews.oauthTokens",
+        ]);
+        for (const setting of Object.values(settings)) {
+            expect(setting).toEqual({ default: null, supportedLevels: ["device"] });
+        }
+    });
+
+    describe("OAuth", () => {
+        const oauthTokens = JSON.stringify({
+            [INSTANCE]: { accessToken: "access", refreshToken: "refresh", expiresAt: Date.now() + 3_600_000 },
+        });
+
+        it("sends the stored OAuth access token to Plane", async () => {
+            vi.spyOn(console, "warn").mockImplementation(() => {});
+            fetchMock.mockResolvedValue(new Response("{}", { status: 500 }));
+            const { api, registerPreviewHandler } = createApi(
+                { instances: [INSTANCE], auth: { oauth: OAUTH } },
+                oauthTokens,
+            );
+
+            await new PlanePreviewsModule(api).load();
+            const [, handler] = registerPreviewHandler.mock.calls[0];
+            await handler(LINK);
+
+            expect(fetchMock).toHaveBeenCalledWith(
+                expect.stringContaining(`${INSTANCE}/api/v1/`),
+                expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer access" }) }),
+            );
+        });
+
+        it("is not used in Element Desktop", async () => {
+            vi.spyOn(console, "debug").mockImplementation(() => {});
+            vi.stubGlobal("electron", {});
+            const { api, registerPreviewHandler } = createApi(
+                { instances: [INSTANCE], auth: { oauth: OAUTH } },
+                oauthTokens,
+            );
+
+            await new PlanePreviewsModule(api).load();
+            const [, handler] = registerPreviewHandler.mock.calls[0];
+
+            await expect(handler(LINK)).resolves.toBeNull();
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+    });
+
     describe("invitation to connect", () => {
         const load = async (config: unknown = { instances: [INSTANCE] }) => {
             const created = createApi(config);
@@ -154,17 +216,37 @@ describe("PlanePreviewsModule", () => {
             );
         });
 
-        it("is not added when personal tokens are disabled", async () => {
+        it("opens the dialog as the user's account once connected", async () => {
+            vi.spyOn(console, "debug").mockImplementation(() => {});
+            const created = createApi({ instances: [INSTANCE] }, JSON.stringify({ [INSTANCE]: "plane_api_a" }));
+            await new PlanePreviewsModule(created.api).load();
+            const [, renderer] = created.registerMessageRenderer.mock.calls[0];
+
+            render(renderer({ mxEvent: message(`Look at ${LINK}`) }, () => <p>Original message</p>));
+            await userEvent.hover(screen.getByText("Original message"));
+            await userEvent.click(screen.getByRole("button", { name: "account_button" }));
+
+            expect(created.openDialog).toHaveBeenCalledWith(
+                { title: "dialog_account_title" },
+                PlaneTokenDialog,
+                expect.objectContaining({ instance: INSTANCE }),
+            );
+        });
+
+        it("is added with OAuth only", async () => {
             const { registerMessageRenderer } = await load({
                 instances: [INSTANCE],
-                auth: {
-                    pat: false,
-                    oauth: {
-                        client_id: "client",
-                        redirect_uri: "https://element.example.com/plane-oauth-callback.html",
-                        token_exchange_url: "https://auth.example.com/plane/token",
-                    },
-                },
+                auth: { pat: false, oauth: OAUTH },
+            });
+
+            expect(registerMessageRenderer).toHaveBeenCalled();
+        });
+
+        it("is not added in Element Desktop with OAuth only, which it cannot use", async () => {
+            vi.stubGlobal("electron", {});
+            const { registerMessageRenderer } = await load({
+                instances: [INSTANCE],
+                auth: { pat: false, oauth: OAUTH },
             });
 
             expect(registerMessageRenderer).not.toHaveBeenCalled();

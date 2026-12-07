@@ -34,13 +34,6 @@ describe("PersonalTokens", () => {
         vi.useRealTimers();
     });
 
-    it("registers a device-level setting", () => {
-        const { settings } = createSettings();
-        expect(settings.registerSettings).toHaveBeenCalledWith({
-            [API_TOKENS_SETTING]: { default: null, supportedLevels: [Level.DEVICE] },
-        });
-    });
-
     it("gives the stored token as an API key header", async () => {
         const { tokens } = createSettings(JSON.stringify({ [INSTANCE]: "plane_api_a" }));
 

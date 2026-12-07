@@ -210,6 +210,18 @@ describe("PlaneApiClient", () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it("gets the user some authentication headers belong to", async () => {
+        fetchMock.mockResolvedValue(json(200, { id: "u", display_name: "Alice" }));
+
+        await expect(client.getUser(INSTANCE, { Authorization: "Bearer access" })).resolves.toEqual({
+            id: "u",
+            display_name: "Alice",
+        });
+        expect(requestedUrls()).toEqual([`${INSTANCE}/api/v1/users/me/`]);
+        expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: "Bearer access" });
+        expect(credentials.getAuthHeaders).not.toHaveBeenCalled();
+    });
+
     it("accepts a project with its description and cover, or with none", async () => {
         const project = {
             ...PROJECT,

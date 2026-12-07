@@ -45,8 +45,8 @@ export class PersonalTokens implements PlaneCredentialProvider {
     private readonly checked = new Map<string, { token: string; at: number }>();
     private tokensRevision = 0;
 
+    /** @param settings - the settings API, with the module's settings registered. */
     public constructor(private readonly settings: SettingsApi) {
-        settings.registerSettings({ [API_TOKENS_SETTING]: { default: null, supportedLevels: [Level.DEVICE] } });
         this.setting = settings.getValueWatchable(API_TOKENS_SETTING);
         this.tokens = parseTokens(this.setting.value);
         // Also catches changes made in another tab.

@@ -33,7 +33,7 @@ const MAX_RETRY_AFTER_MS = 10 * 60_000;
 type WorkItemCollection = "work-items" | "issues";
 
 /**
- * Reads work items and projects through the Plane REST API (v1), as the current user.
+ * Reads work items, projects and cycles through the Plane REST API (v1), as the current user.
  */
 export class PlaneApiClient {
     /** Work item endpoints that answered on each instance. */
@@ -99,7 +99,16 @@ export class PlaneApiClient {
      *   another error if Plane is unreachable or answers unexpected data.
      */
     public async getApiTokenUser(instance: string, apiToken: string): Promise<PlaneUser> {
-        return await this.get(instance, `${instance}/api/v1/users/me/`, { "X-API-Key": apiToken }, PlaneUserSchema);
+        return await this.getUser(instance, { "X-API-Key": apiToken });
+    }
+
+    /**
+     * Fetch the user some authentication headers belong to, e.g. to check an OAuth access token.
+     * @throws PlaneApiError on an HTTP error (401 or 403 for a credential Plane refuses), or while the instance is
+     *   rate limited; another error if Plane is unreachable or answers unexpected data.
+     */
+    public async getUser(instance: string, headers: Record<string, string>): Promise<PlaneUser> {
+        return await this.get(instance, `${instance}/api/v1/users/me/`, headers, PlaneUserSchema);
     }
 
     /**
