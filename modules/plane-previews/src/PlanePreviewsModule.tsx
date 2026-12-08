@@ -61,7 +61,12 @@ export default class PlanePreviewsModule implements Module {
         const tokens = config.pat ? new PersonalTokens(this.api.settings) : undefined;
         // Element Desktop cannot receive Plane's answer on the callback page: personal tokens only.
         const oauth =
-            config.oauth && !isDesktop() ? new OAuthTokens(this.api.settings, new PlaneOAuth(config.oauth)) : undefined;
+            config.oauth.length > 0 && !isDesktop()
+                ? new OAuthTokens(
+                      this.api.settings,
+                      config.oauth.map((app) => new PlaneOAuth(app)),
+                  )
+                : undefined;
         const accounts = new PlaneAccounts(tokens, oauth);
         const client = new PlaneApiClient(accounts);
         const previews = new PlanePreviews(
@@ -103,7 +108,7 @@ export default class PlanePreviewsModule implements Module {
             event.type === "m.room.message" ? findInstances(messageText(event.content)) : [];
 
         const openTokenDialog = (instance: string): void => {
-            const connected = accounts.getMode(instance) !== undefined;
+            const connected = accounts.getState(instance) === "connected";
             this.api.openDialog<boolean, PlaneTokenDialogProps>(
                 { title: i18n.translate(connected ? "dialog_account_title" : "dialog_title") },
                 PlaneTokenDialog,

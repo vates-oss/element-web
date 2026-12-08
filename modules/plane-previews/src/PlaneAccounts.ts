@@ -74,7 +74,7 @@ export class PlaneAccounts implements PlaneCredentialProvider {
      */
     public async connectWithOAuth(instance: string, popup: Window, signal?: AbortSignal): Promise<void> {
         if (!this.oauth?.supports(instance)) throw new Error(`OAuth is not configured for ${instance}`);
-        await this.oauth.connect(popup, signal);
+        await this.oauth.connect(instance, popup, signal);
         if (this.personal?.getToken(instance)) await this.personal.setToken(instance, null);
     }
 

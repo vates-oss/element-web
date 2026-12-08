@@ -28,7 +28,7 @@ declare module "@element-hq/element-web-module-api" {
 
 /**
  * The tokens the user got by connecting with OAuth, one set per Plane instance, renewed silently through the token
- * exchange endpoint. They are stored at device level, like personal tokens.
+ * exchange endpoint of the instance's OAuth app. They are stored at device level, like personal tokens.
  */
 export class OAuthTokens implements PlaneCredentialProvider {
     /** Increases on any change of tokens or of their state, for the UI and the previews to update. */
@@ -42,12 +42,18 @@ export class OAuthTokens implements PlaneCredentialProvider {
     /** Last check of each instance's access token: which token, and when. */
     private readonly checked = new Map<string, { token: string; at: number }>();
     private tokensRevision = 0;
+    /** The OAuth app of each instance that has one. */
+    private readonly apps: Map<string, PlaneOAuth>;
 
-    /** @param settings - the settings API, with the module's settings registered. */
+    /**
+     * @param settings - the settings API, with the module's settings registered.
+     * @param apps - the OAuth apps, each registered on a different instance.
+     */
     public constructor(
         private readonly settings: SettingsApi,
-        private readonly oauth: PlaneOAuth,
+        apps: PlaneOAuth[],
     ) {
+        this.apps = new Map(apps.map((app) => [app.instance, app]));
         this.setting = settings.getValueWatchable(OAUTH_TOKENS_SETTING);
         this.tokens = parseTokens(this.setting.value);
         // Also catches changes made in another tab, renewals included.
@@ -61,17 +67,20 @@ export class OAuthTokens implements PlaneCredentialProvider {
 
     /** Whether the user can connect to an instance with OAuth: the OAuth app is registered on it. */
     public supports(instance: string): boolean {
-        return instance === this.oauth.instance;
+        return this.apps.has(instance);
     }
 
     /**
-     * Connect with OAuth: send the user to Plane's consent screen in the given window, then save the tokens.
+     * Connect to an instance with OAuth: send the user to Plane's consent screen in the given window, then save the
+     * tokens.
      * @param popup - the window from `PlaneOAuth.openWindow`.
-     * @throws as `PlaneOAuth.authorize`.
+     * @throws as `PlaneOAuth.authorize`, or if the instance has no OAuth app.
      */
-    public async connect(popup: Window, signal?: AbortSignal): Promise<void> {
-        const tokens = await this.oauth.authorize(popup, signal);
-        await this.setTokens(this.oauth.instance, tokens);
+    public async connect(instance: string, popup: Window, signal?: AbortSignal): Promise<void> {
+        const app = this.apps.get(instance);
+        if (!app) throw new Error(`OAuth is not configured for ${instance}`);
+        const tokens = await app.authorize(popup, signal);
+        await this.setTokens(instance, tokens);
     }
 
     /** Whether the user connected to an instance with OAuth, whatever the state of the connection. */
@@ -146,8 +155,14 @@ export class OAuthTokens implements PlaneCredentialProvider {
     private async renew(instance: string): Promise<OAuthTokenSet | null> {
         const used = this.tokens[instance];
         if (!used) return null;
+        const app = this.apps.get(instance);
+        if (!app) {
+            // Its OAuth app left the configuration: nothing can renew these tokens any more.
+            this.reject(instance);
+            return null;
+        }
         try {
-            const tokens = await this.oauth.refresh(used.refreshToken);
+            const tokens = await app.refresh(used.refreshToken);
             // The user may have disconnected or connected again meanwhile.
             if (this.tokens[instance] === used) await this.save({ ...this.tokens, [instance]: tokens });
             return tokens;
@@ -156,12 +171,15 @@ export class OAuthTokens implements PlaneCredentialProvider {
             // Another tab may have renewed the tokens with this refresh token first, which used it up.
             const current = this.tokens[instance];
             if (current && current !== used) return current;
-            if (current) {
-                this.rejected.add(instance);
-                this.changes.value += 1;
-            }
+            if (current) this.reject(instance);
             return null;
         }
+    }
+
+    /** Turn the account of an instance to "rejected", until the user connects again. */
+    private reject(instance: string): void {
+        this.rejected.add(instance);
+        this.changes.value += 1;
     }
 
     private async save(tokens: Record<string, OAuthTokenSet>): Promise<void> {

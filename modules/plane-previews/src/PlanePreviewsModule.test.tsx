@@ -162,6 +162,30 @@ describe("PlanePreviewsModule", () => {
             );
         });
 
+        it("offers OAuth on each instance with an OAuth app", async () => {
+            const other = "http://plane.vm.test";
+            const { api, registerMessageRenderer, openDialog } = createApi({
+                instances: [INSTANCE, other],
+                auth: {
+                    pat: false,
+                    oauth: [
+                        { ...OAUTH, instance: INSTANCE },
+                        { ...OAUTH, instance: other },
+                    ],
+                },
+            });
+            await new PlanePreviewsModule(api).load();
+            const [, renderer] = registerMessageRenderer.mock.calls[0];
+
+            render(renderer({ mxEvent: message(`Look at ${other}/acme/browse/TEST-3/`) }, () => <p>Message</p>));
+            await userEvent.click(screen.getByRole("button", { name: "connect_invitation" }));
+
+            const [, , props] = openDialog.mock.calls[0];
+            expect(props.instance).toBe(other);
+            expect(props.accounts.canUseOAuth(other)).toBe(true);
+            expect(props.accounts.canUseOAuth(INSTANCE)).toBe(true);
+        });
+
         it("is not used in Element Desktop", async () => {
             vi.spyOn(console, "debug").mockImplementation(() => {});
             vi.stubGlobal("electron", {});

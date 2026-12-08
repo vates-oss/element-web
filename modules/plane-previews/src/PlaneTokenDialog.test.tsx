@@ -8,8 +8,9 @@ Please see LICENSE in the repository root for full details.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { I18nApi } from "@element-hq/element-web-module-api";
+import { type I18nApi, Watchable } from "@element-hq/element-web-module-api";
 
+import type { AccountState } from "./PersonalTokens";
 import type { PlaneAccounts } from "./PlaneAccounts";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
@@ -26,15 +27,22 @@ const renderDialog = ({
     personalToken = true,
     oauth = false,
     mode = undefined,
-}: { personalToken?: boolean; oauth?: boolean; mode?: "oauth" | "token" } = {}) => {
+    state = mode ? "connected" : "missing",
+}: { personalToken?: boolean; oauth?: boolean; mode?: "oauth" | "token"; state?: AccountState } = {}) => {
     const client = { getApiTokenUser: vi.fn<PlaneApiClient["getApiTokenUser"]>() };
     const accounts = {
+        changes: new Watchable(0),
         canUsePersonalToken: personalToken,
         canUseOAuth: vi.fn(() => oauth),
         connectWithToken: vi.fn<PlaneAccounts["connectWithToken"]>().mockResolvedValue(undefined),
         connectWithOAuth: vi.fn<PlaneAccounts["connectWithOAuth"]>(),
         getMode: vi.fn(() => mode),
-        disconnect: vi.fn<PlaneAccounts["disconnect"]>().mockResolvedValue(undefined),
+        getState: vi.fn(() => state),
+        disconnect: vi.fn<PlaneAccounts["disconnect"]>(async () => {
+            mode = undefined;
+            state = "missing";
+            accounts.changes.value += 1;
+        }),
     };
     const onSubmit = vi.fn();
     const onCancel = vi.fn();
@@ -124,16 +132,36 @@ describe("PlaneTokenDialog", () => {
         expect(screen.queryByText("dialog_token_separator")).not.toBeInTheDocument();
     });
 
-    it("tells how the user is connected, and disconnects", async () => {
-        const { accounts, onSubmit } = renderDialog({ oauth: true, mode: "token" });
+    it("tells how the user is connected, without offering to connect", () => {
+        renderDialog({ oauth: true, mode: "token" });
         expect(screen.getByText("dialog_connected_token plane.example.com")).toBeInTheDocument();
-        // The other way to connect stays on offer, to switch to it.
-        expect(screen.getByRole("button", { name: "dialog_oauth_connect" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "dialog_oauth_connect" })).not.toBeInTheDocument();
+        expect(screen.queryByLabelText("dialog_token_label")).not.toBeInTheDocument();
+    });
+
+    it("disconnects, then offers to connect again without closing", async () => {
+        const { accounts, onSubmit, onCancel } = renderDialog({ oauth: true, mode: "token" });
 
         await userEvent.click(screen.getByRole("button", { name: "dialog_disconnect" }));
 
         expect(accounts.disconnect).toHaveBeenCalledWith(INSTANCE);
-        expect(onSubmit).toHaveBeenCalledWith(true);
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(onCancel).not.toHaveBeenCalled();
+        expect(screen.queryByText(/dialog_connected/)).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "dialog_oauth_connect" })).toBeInTheDocument();
+        expect(screen.getByLabelText("dialog_token_label")).toBeInTheDocument();
+    });
+
+    it("can be closed while connected", async () => {
+        const { onCancel } = renderDialog({ mode: "oauth" });
+        await userEvent.click(screen.getByRole("button", { name: "dialog_close" }));
+        expect(onCancel).toHaveBeenCalled();
+    });
+
+    it("offers to connect again when Plane refused the credential", () => {
+        renderDialog({ mode: "token", state: "rejected" });
+        expect(screen.queryByRole("button", { name: "dialog_disconnect" })).not.toBeInTheDocument();
+        expect(screen.getByLabelText("dialog_token_label")).toBeInTheDocument();
     });
 
     it("tells about an OAuth connection", () => {

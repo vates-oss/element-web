@@ -89,7 +89,9 @@ describe("PlaneLinkMessage", () => {
         const { onConnect } = renderMessage(tokens);
 
         expect(screen.queryByRole("button", { name: /invitation/ })).not.toBeInTheDocument();
+        // An icon, labelled by its tooltip.
         const account = screen.getByRole("button", { name: "account_button plane.example.com" });
+        expect(account).toHaveTextContent("");
         // Laid over the message and invisible until then, so that it takes no room.
         const overlay = account.parentElement!;
         expect(overlay).toHaveStyle({ opacity: "0", position: "absolute" });
@@ -129,9 +131,9 @@ describe("PlaneLinkMessage", () => {
         tokens.states = { [INSTANCE]: "connected" };
         renderMessage(tokens, [INSTANCE, OTHER]);
 
-        expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-            "connect_invitation plane.vm.test",
-            "account_button plane.example.com",
+        expect(screen.getAllByRole("button")).toEqual([
+            screen.getByRole("button", { name: "connect_invitation plane.vm.test" }),
+            screen.getByRole("button", { name: "account_button plane.example.com" }),
         ]);
     });
 

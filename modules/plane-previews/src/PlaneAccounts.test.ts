@@ -128,7 +128,7 @@ describe("PlaneAccounts", () => {
 
         await accountsOf(personal, oauth).connectWithOAuth(INSTANCE, popup, signal);
 
-        expect(oauth.connect).toHaveBeenCalledWith(popup, signal);
+        expect(oauth.connect).toHaveBeenCalledWith(INSTANCE, popup, signal);
         expect(personal.setToken).toHaveBeenCalledWith(INSTANCE, null);
     });
 

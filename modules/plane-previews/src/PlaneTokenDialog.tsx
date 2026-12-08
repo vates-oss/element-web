@@ -13,6 +13,7 @@ import type { PlaneAccounts } from "./PlaneAccounts";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
 import { PlaneOAuth, PlaneOAuthError } from "./PlaneOAuth";
+import { useWatched } from "./useWatched";
 
 /** Props of {@link PlaneTokenDialog}, besides those every dialog gets. */
 export interface PlaneTokenDialogProps {
@@ -30,8 +31,9 @@ const BUTTONS_STYLE = { display: "flex", justifyContent: "flex-end", gap: "var(-
 
 /**
  * Dialog where the user connects to a Plane instance: through OAuth when the instance has an OAuth app, or by
- * pasting a personal API token, which is checked with Plane before it is saved. When the user is already connected,
- * it tells how, and offers to disconnect or to connect the other way instead.
+ * pasting a personal API token, which is checked with Plane before it is saved. While the user is connected, it only
+ * tells how, and offers to disconnect: the ways to connect show again once they did, and the dialog stays open.
+ * When Plane refused the user's credential, it offers to connect again, which replaces it.
  */
 export function PlaneTokenDialog({
     instance,
@@ -41,9 +43,10 @@ export function PlaneTokenDialog({
     onSubmit,
     onCancel,
 }: PlaneTokenDialogProps & DialogProps<boolean>): JSX.Element {
+    useWatched(accounts.changes);
     const oauth = accounts.canUseOAuth(instance);
     const personalToken = accounts.canUsePersonalToken;
-    const mode = accounts.getMode(instance);
+    const mode = accounts.getState(instance) === "connected" ? accounts.getMode(instance) : undefined;
     const host = new URL(instance).host;
     const cancelButton = (
         <Button type="button" kind="secondary" onClick={onCancel}>
@@ -51,28 +54,30 @@ export function PlaneTokenDialog({
         </Button>
     );
 
+    if (mode) {
+        return (
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--cpd-space-6x)" }}>
+                <Text size="md">
+                    {i18n.translate(mode === "oauth" ? "dialog_connected_oauth" : "dialog_connected_token", { host })}
+                </Text>
+                <div style={BUTTONS_STYLE}>
+                    <Button type="button" kind="secondary" onClick={onCancel}>
+                        {i18n.translate("dialog_close")}
+                    </Button>
+                    {/* The dialog then shows the ways to connect, as the accounts change. */}
+                    <Button type="button" kind="primary" destructive onClick={() => void accounts.disconnect(instance)}>
+                        {i18n.translate("dialog_disconnect")}
+                    </Button>
+                </div>
+            </div>
+        );
+    }
+
     // Element renders dialogs in their own React root, without the tooltip provider that compound controls
     // need (the password field has a tooltip), and the module bundles its own compound copy anyway.
     return (
         <TooltipProvider>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--cpd-space-6x)" }}>
-                {mode && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "var(--cpd-space-4x)" }}>
-                        <Text size="md" weight="semibold" style={{ flex: 1 }}>
-                            {i18n.translate(mode === "oauth" ? "dialog_connected_oauth" : "dialog_connected_token", {
-                                host,
-                            })}
-                        </Text>
-                        <Button
-                            type="button"
-                            kind="secondary"
-                            destructive
-                            onClick={() => void accounts.disconnect(instance).then(() => onSubmit(true))}
-                        >
-                            {i18n.translate("dialog_disconnect")}
-                        </Button>
-                    </div>
-                )}
                 {oauth && (
                     <OAuthConnection
                         instance={instance}

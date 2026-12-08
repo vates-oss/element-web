@@ -5,11 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { Fragment, type JSX, useCallback, useState, useSyncExternalStore } from "react";
-import type { I18nApi, Watchable } from "@element-hq/element-web-module-api";
-import { TextButton } from "@vector-im/compound-web";
+import { Fragment, type JSX, useState } from "react";
+import type { I18nApi } from "@element-hq/element-web-module-api";
+import { IconButton, TextButton, TooltipProvider } from "@vector-im/compound-web";
+import SettingsIcon from "@vector-im/compound-design-tokens/assets/web/icons/settings";
 
 import type { PlaneAccounts } from "./PlaneAccounts";
+import { useWatched } from "./useWatched";
 
 /** Props of {@link PlaneLinkMessage}. */
 export interface PlaneLinkMessageProps {
@@ -27,8 +29,8 @@ export interface PlaneLinkMessageProps {
  * A message with Plane links: the message itself, then an invitation to connect for each linked
  * instance the user has no valid credential for, and a way to connect to. The invitation shows where the user
  * misses the preview.
- * For each linked instance the user is connected to, a "Plane account" button shows while the pointer or the
- * focus is on the message, to change how the user is connected or to disconnect: the module API offers no
+ * For each linked instance the user is connected to, a settings icon button, labelled "Plane account" by its
+ * tooltip, shows while the pointer or the focus is on the message, to change how the user is connected or to disconnect: the module API offers no
  * settings tab. It is laid over the message, so that it takes no room the rest of the time.
  */
 export function PlaneLinkMessage({
@@ -86,28 +88,22 @@ export function PlaneLinkMessage({
                         pointerEvents: active ? "auto" : "none",
                     }}
                 >
-                    {connected.map(({ instance }) => (
-                        <TextButton key={instance} size="sm" onClick={() => onConnect(instance)}>
-                            {i18n.translate("account_button", { host: host(instance) })}
-                        </TextButton>
-                    ))}
+                    {/* The module bundles its own compound copy, which does not see Element's tooltip provider. */}
+                    <TooltipProvider>
+                        {connected.map(({ instance }) => (
+                            <IconButton
+                                key={instance}
+                                size="24px"
+                                tooltip={i18n.translate("account_button", { host: host(instance) })}
+                                tooltipPlacement="left"
+                                onClick={() => onConnect(instance)}
+                            >
+                                <SettingsIcon />
+                            </IconButton>
+                        ))}
+                    </TooltipProvider>
                 </div>
             )}
         </div>
     );
-}
-
-/**
- * Re-render when a watchable changes. The module API has `useWatchable`, but its build takes React from the
- * host page (`window.React`), which tests do not have.
- */
-function useWatched<T>(watchable: Watchable<T>): T {
-    const subscribe = useCallback(
-        (onChange: () => void) => {
-            watchable.watch(onChange);
-            return () => watchable.unwatch(onChange);
-        },
-        [watchable],
-    );
-    return useSyncExternalStore(subscribe, () => watchable.value);
 }

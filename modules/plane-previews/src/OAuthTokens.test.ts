@@ -34,13 +34,15 @@ const createTokens = (stored: Record<string, unknown> | string | null = null) =>
             setting.value = value;
         }),
     };
-    const oauth = {
-        instance: INSTANCE,
+    const app = (instance: string) => ({
+        instance,
         refresh: vi.fn<PlaneOAuth["refresh"]>(),
         authorize: vi.fn<PlaneOAuth["authorize"]>(),
-    };
-    const tokens = new OAuthTokens(settings as unknown as SettingsApi, oauth as unknown as PlaneOAuth);
-    return { setting, settings, oauth, tokens };
+    });
+    const oauth = app(INSTANCE);
+    const other = app(OTHER);
+    const tokens = new OAuthTokens(settings as unknown as SettingsApi, [oauth, other] as unknown as PlaneOAuth[]);
+    return { setting, settings, oauth, other, tokens };
 };
 
 const stored = (setting: Watchable<string | null>): Record<string, OAuthTokenSet> => JSON.parse(setting.value!);
@@ -147,17 +149,43 @@ describe("OAuthTokens", () => {
         expect(tokens.revision).toBe(revision + 2);
     });
 
-    it("connects through the OAuth app's instance only", async () => {
-        const { tokens, oauth, setting } = createTokens();
-        oauth.authorize.mockResolvedValue(tokenSet("a"));
+    it("connects to each instance through its own OAuth app", async () => {
+        const { tokens, oauth, other, setting } = createTokens();
+        other.authorize.mockResolvedValue(tokenSet("other"));
         const popup = {} as Window;
 
-        await tokens.connect(popup);
+        await tokens.connect(OTHER, popup);
 
-        expect(oauth.authorize).toHaveBeenCalledWith(popup, undefined);
-        expect(stored(setting)).toEqual({ [INSTANCE]: tokenSet("a") });
+        expect(other.authorize).toHaveBeenCalledWith(popup, undefined);
+        expect(oauth.authorize).not.toHaveBeenCalled();
+        expect(stored(setting)).toEqual({ [OTHER]: tokenSet("other") });
+    });
+
+    it("supports only the instances with an OAuth app", async () => {
+        const { tokens } = createTokens();
         expect(tokens.supports(INSTANCE)).toBe(true);
-        expect(tokens.supports(OTHER)).toBe(false);
+        expect(tokens.supports(OTHER)).toBe(true);
+        expect(tokens.supports("https://third.example.com")).toBe(false);
+        await expect(tokens.connect("https://third.example.com", {} as Window)).rejects.toThrow();
+    });
+
+    it("renews the tokens of an instance through its own OAuth app", async () => {
+        const { tokens, oauth, other } = createTokens({ [OTHER]: tokenSet("a", NOW - 1) });
+        other.refresh.mockResolvedValue(tokenSet("b"));
+
+        await expect(tokens.getAuthHeaders(OTHER)).resolves.toEqual({ Authorization: "Bearer access-b" });
+        expect(other.refresh).toHaveBeenCalledWith("refresh-a");
+        expect(oauth.refresh).not.toHaveBeenCalled();
+    });
+
+    it("turns the account to rejected when its instance no longer has an OAuth app", async () => {
+        const third = "https://third.example.com";
+        const { tokens, oauth, other } = createTokens({ [third]: tokenSet("a", NOW - 1) });
+
+        await expect(tokens.getAuthHeaders(third)).resolves.toBeNull();
+        expect(tokens.getState(third)).toBe("rejected");
+        expect(oauth.refresh).not.toHaveBeenCalled();
+        expect(other.refresh).not.toHaveBeenCalled();
     });
 
     it("clears a rejection when the user connects again", async () => {

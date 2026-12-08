@@ -251,7 +251,12 @@ test.describe("Plane previews with OAuth", () => {
                 instances: [PLANE],
                 auth: {
                     pat: true,
-                    oauth: { client_id: "client", redirect_uri: CALLBACK, token_exchange_url: EXCHANGE },
+                    // A path, taken on Element's origin: CALLBACK.
+                    oauth: {
+                        client_id: "client",
+                        redirect_uri: new URL(CALLBACK).pathname,
+                        token_exchange_url: EXCHANGE,
+                    },
                 },
             },
         },
@@ -279,12 +284,16 @@ test.describe("Plane previews with OAuth", () => {
             [PLANE]: { accessToken: ACCESS_TOKEN, refreshToken: "oauth_refresh", expiresAt: expect.any(Number) },
         });
 
-        // The account, from the message, tells how the user is connected and lets them disconnect.
+        // The account, from the message, tells how the user is connected and lets them disconnect. The ways to
+        // connect only show again once they did.
         await lastMessage(page).getByText("Look at").hover();
         await lastMessage(page).getByRole("button", { name: "Plane account (plane.example.test)" }).click();
         const account = page.getByRole("dialog", { name: "Your Plane account" });
         await expect(account.getByText("Connected to plane.example.test through Plane's authorization.")).toBeVisible();
+        await expect(account.getByRole("button", { name: "Connect with Plane" })).toBeHidden();
         await account.getByRole("button", { name: "Disconnect" }).click();
+        await expect(account.getByRole("button", { name: "Connect with Plane" })).toBeVisible();
+        await account.getByRole("button", { name: "Cancel" }).click();
         await expect(account).toBeHidden();
 
         await expect(lastMessage(page).getByText(TITLE)).toBeHidden();
