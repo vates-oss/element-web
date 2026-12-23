@@ -235,6 +235,7 @@ export interface Settings {
     "feature_new_timeline": IFeature;
     "feature_ask_to_join": IFeature;
     "feature_notifications": IFeature;
+    "feature_activity_space": IFeature;
     "feature_user_status": IFeature;
     "feature_login_with_qr": IFeature;
     "feature_multi_select_forward": IFeature;
@@ -761,6 +762,15 @@ export const SETTINGS: Settings = {
         labsGroup: LabGroup.Messaging,
         displayName: _td("labs|notifications"),
         description: _td("labs|unrealiable_e2e"),
+        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG_PRIORITISED,
+        supportedLevelsAreOrdered: true,
+        default: false,
+    },
+    "feature_activity_space": {
+        isFeature: true,
+        labsGroup: LabGroup.Spaces,
+        displayName: _td("labs|activity_space"),
+        description: _td("labs|activity_space_description"),
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG_PRIORITISED,
         supportedLevelsAreOrdered: true,
         default: false,
