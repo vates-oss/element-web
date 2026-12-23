@@ -1156,6 +1156,24 @@ describe("SpaceStore", () => {
             expect(store.activeSpace).toBe(space1);
         });
 
+        it("follows feature_activity_space for the activity metaspace, which contains every room", async () => {
+            await SettingsStore.setValue("feature_activity_space", null, SettingLevel.DEVICE, true);
+            vi.runAllTimers();
+            expect(store.enabledMetaSpaces).toStrictEqual([MetaSpace.Home, MetaSpace.Activity, MetaSpace.Orphans]);
+
+            // Opening a notification's room keeps the activity list
+            viewRoom(room1);
+            store.setActiveSpace(MetaSpace.Activity, false);
+            viewRoom(room2);
+            expect(store.activeSpace).toBe(MetaSpace.Activity);
+
+            await SettingsStore.setValue("feature_activity_space", null, SettingLevel.DEVICE, false);
+            vi.runAllTimers();
+            expect(store.enabledMetaSpaces).toStrictEqual([MetaSpace.Home, MetaSpace.Orphans]);
+            // Like any disabled metaspace, it is left for the space of the viewed room
+            expect(store.activeSpace).toBe(space2);
+        });
+
         it("when switching rooms in the all rooms home space don't switch to related space", async () => {
             await setShowAllRooms(true);
             viewRoom(room2);

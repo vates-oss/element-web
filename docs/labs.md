@@ -80,6 +80,11 @@ Only allows starting or joining Element Call calls with a valid slot state event
 
 Unreliable in encrypted rooms.
 
+## Activity space (`feature_activity_space`) [In Development]
+
+Adds an Activity space under Home, which lists what concerns you across your rooms: mentions, replies, reactions,
+threads, direct messages, invites and calls.
+
 ## Knock rooms (`feature_ask_to_join`) [In Development]
 
 Enables knock feature for rooms. This allows users to ask to join a room.
