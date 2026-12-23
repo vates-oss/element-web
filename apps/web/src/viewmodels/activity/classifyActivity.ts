@@ -5,7 +5,14 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-import { EventType, type MatrixClient, type MatrixEvent, RelationType } from "matrix-js-sdk/src/matrix";
+import {
+    EventType,
+    type MatrixClient,
+    type MatrixEvent,
+    ReceiptType,
+    RelationType,
+    type Room,
+} from "matrix-js-sdk/src/matrix";
 import { type ActivityFilterId, type ActivityKind, type ActivityTabId } from "@element-hq/web-shared-components";
 
 import DMRoomMap from "../../utils/DMRoomMap";
@@ -62,6 +69,20 @@ function isReplyToUser(client: MatrixClient, event: MatrixEvent): boolean {
 }
 
 /**
+ * Whether the user has read the event.
+ * ponytail: an event which isn't loaded in its room, like an older notification, can't be placed relative to the read
+ * receipt, so it counts as read when it is older than the receipt; it is wrong for an event sent between the event
+ * the receipt points to and the receipt itself
+ */
+function hasUserRead(client: MatrixClient, room: Room, event: MatrixEvent): boolean {
+    const userId = client.getSafeUserId();
+    if (room.findEventById(event.getId()!)) return room.hasUserReadEvent(userId, event.getId()!);
+    return [ReceiptType.Read, ReceiptType.ReadPrivate].some(
+        (type) => (room.getReadReceiptForUserId(userId, false, type)?.data.ts ?? 0) >= event.getTs(),
+    );
+}
+
+/**
  * Work out what an activity is about.
  * @param event - a notifying event, or a reaction to one of the user's messages
  */
@@ -74,7 +95,7 @@ export function classifyActivity(client: MatrixClient, event: MatrixEvent): Clas
     const isThread = !isReaction && Boolean(event.threadRootId && event.threadRootId !== event.getId());
     const isDirect = Boolean(DMRoomMap.shared().getUserIdForRoomId(event.getRoomId()!));
     const room = client.getRoom(event.getRoomId());
-    const isUnread = Boolean(room && !room.hasUserReadEvent(client.getSafeUserId(), event.getId()!));
+    const isUnread = Boolean(room && !hasUserRead(client, room, event));
 
     let kind: ActivityKind = "message";
     if (isReaction) kind = "reaction";

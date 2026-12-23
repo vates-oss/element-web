@@ -10,7 +10,6 @@ import {
     Direction,
     type EventTimelineSet,
     type INotificationsResponse,
-    type IRoomTimelineData,
     type MatrixClient,
     type MatrixEvent,
     MatrixEventEvent,
@@ -36,9 +35,12 @@ import { MessagePreviewStore } from "../../stores/message-preview/MessagePreview
 import { getSenderName } from "../../stores/message-preview/previews/utils";
 import { formatRelativeTime } from "../../DateUtils";
 import SettingsStore from "../../settings/SettingsStore";
+import { readReceiptChangeIsFor } from "../../utils/read-receipts";
 import { type ClassifiedActivity, classifyActivity, getReactionTarget, matchesFilter } from "./classifyActivity";
 
 const PAGE_SIZE = 20;
+/** Pages fetched at most by one call to loadMore(), when they have nothing for the active tab and filter */
+const MAX_PAGES_PER_LOAD = 5;
 
 export interface Props {
     /** The Matrix client, which owns the notification timeline set */
@@ -65,38 +67,49 @@ export class ActivityListViewModel
 
     public constructor(props: Props) {
         super(props, { items: [], isLoading: false, activeTabId: "all", activeFilterId: undefined });
-        this.timelineSet = props.client.getNotifTimelineSet();
         const { client } = props;
-        client.on(RoomEvent.Timeline, this.onTimeline);
-        client.on(RoomEvent.TimelineReset, this.onTimelineReset);
+        const timelineSet = client.getNotifTimelineSet();
+        this.timelineSet = timelineSet;
+        // The notification timeline set has no room, so the client doesn't re-emit its events
+        timelineSet?.on(RoomEvent.Timeline, this.onNotification);
+        timelineSet?.on(RoomEvent.TimelineReset, this.onTimelineReset);
+        client.on(RoomEvent.Timeline, this.onRoomTimeline);
         client.on(MatrixEventEvent.Decrypted, this.onDecrypted);
         client.on(ClientEvent.Room, this.update);
-        client.on(RoomEvent.Receipt, this.update);
+        client.on(RoomEvent.Receipt, this.onReceipt);
         this.disposables.track(() => {
-            client.off(RoomEvent.Timeline, this.onTimeline);
-            client.off(RoomEvent.TimelineReset, this.onTimelineReset);
+            timelineSet?.off(RoomEvent.Timeline, this.onNotification);
+            timelineSet?.off(RoomEvent.TimelineReset, this.onTimelineReset);
+            client.off(RoomEvent.Timeline, this.onRoomTimeline);
             client.off(MatrixEventEvent.Decrypted, this.onDecrypted);
             client.off(ClientEvent.Room, this.update);
-            client.off(RoomEvent.Receipt, this.update);
+            client.off(RoomEvent.Receipt, this.onReceipt);
         });
         this.collectLoadedReactions();
         this.update();
-        if (this.snapshot.current.items.length === 0) this.loadMore();
+        this.loadIfEmpty();
     }
 
-    private readonly onTimeline = (
+    private readonly onNotification = (_ev: MatrixEvent, _room: Room | undefined, toStart?: boolean): void => {
+        // The pages fetched by loadMore() are shown once complete
+        if (!toStart) this.update();
+    };
+
+    private readonly onRoomTimeline = (
         ev: MatrixEvent,
         _room: Room | undefined,
         _toStart: boolean | undefined,
         removed: boolean,
-        data: IRoomTimelineData,
     ): void => {
-        if (data.timeline.getTimelineSet() === this.timelineSet) {
-            this.update();
-        } else if (!removed && getReactionTarget(this.props.client, ev)) {
+        if (!removed && getReactionTarget(this.props.client, ev)) {
             this.reactions.set(ev.getId()!, ev);
             this.update();
         }
+    };
+
+    private readonly onReceipt = (event: MatrixEvent): void => {
+        // Only the user's own receipts change what is unread
+        if (readReceiptChangeIsFor(event, this.props.client)) this.update();
     };
 
     /**
@@ -112,10 +125,11 @@ export class ActivityListViewModel
         }
     }
 
-    private readonly onTimelineReset = (_room: Room | undefined, timelineSet: EventTimelineSet): void => {
-        if (timelineSet !== this.timelineSet) return;
+    /** The js-sdk empties the notification timeline set after a gap in the sync: fetch the latest notifications again */
+    private readonly onTimelineReset = (): void => {
         this.canLoadMore = true;
         this.update();
+        void this.loadMore();
     };
 
     private readonly onDecrypted = (ev: MatrixEvent): void => {
@@ -166,27 +180,41 @@ export class ActivityListViewModel
     public onSelectTab = (tabId: ActivityTabId): void => {
         this.snapshot.merge({ activeTabId: tabId });
         this.update();
+        this.loadIfEmpty();
     };
 
     public onToggleFilter = (filterId: ActivityFilterId): void => {
         const { activeFilterId } = this.snapshot.current;
         this.snapshot.merge({ activeFilterId: activeFilterId === filterId ? undefined : filterId });
         this.update();
+        this.loadIfEmpty();
     };
 
-    public loadMore = (): void => {
+    /** An empty list shows its empty state, whose end is never reached: fetch older notifications right away */
+    private loadIfEmpty(): void {
+        if (this.snapshot.current.items.length === 0) void this.loadMore();
+    }
+
+    public loadMore = async (): Promise<void> => {
         if (!this.timelineSet || !this.canLoadMore || this.snapshot.current.isLoading) return;
         this.snapshot.merge({ isLoading: true });
-        fetchAllNotifications(this.props.client, this.timelineSet, PAGE_SIZE)
-            .then((hasMore) => {
-                this.canLoadMore = hasMore;
-            })
-            .catch((e) => logger.error("Failed to paginate notifications", e))
-            .finally(() => {
+        const itemCount = this.snapshot.current.items.length;
+        try {
+            // A page with nothing for the active tab and filter doesn't grow the list, so the list doesn't call
+            // loadMore() again: fetch the next page.
+            // ponytail: gives up after MAX_PAGES_PER_LOAD pages, e.g. for reactions, which /notifications never
+            // returns; a "load more" button would let the user go further
+            for (let page = 0; page < MAX_PAGES_PER_LOAD && this.canLoadMore; page++) {
+                this.canLoadMore = await fetchAllNotifications(this.props.client, this.timelineSet, PAGE_SIZE);
                 if (this.isDisposed) return;
-                this.snapshot.merge({ isLoading: false });
                 this.update();
-            });
+                if (this.snapshot.current.items.length > itemCount) break;
+            }
+        } catch (e) {
+            logger.error("Failed to paginate notifications", e);
+        } finally {
+            if (!this.isDisposed) this.snapshot.merge({ isLoading: false });
+        }
     };
 
     public onItemClick = (id: string): void => {

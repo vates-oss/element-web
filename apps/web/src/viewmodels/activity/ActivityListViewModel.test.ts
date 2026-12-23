@@ -15,6 +15,7 @@ import {
     type MatrixClient,
     type MatrixEvent,
     MsgType,
+    ReceiptType,
     RelationType,
     type Room,
     RoomEvent,
@@ -38,6 +39,8 @@ describe("ActivityListViewModel", () => {
     let roomEvents: Map<string, Map<string, MatrixEvent>>;
     /** Ids of the events the user has read */
     let read: Set<string>;
+    /** When the user sent their read receipt, for the events which aren't loaded */
+    let receiptTs: number | undefined;
     const highlights = new Set<string>();
 
     const fakeRoom = (roomId: string): Room =>
@@ -46,6 +49,8 @@ describe("ActivityListViewModel", () => {
             name: `Room ${roomId}`,
             findEventById: (id: string) => roomEvents.get(roomId)?.get(id),
             hasUserReadEvent: (_userId: string, id: string) => read.has(id),
+            getReadReceiptForUserId: () =>
+                receiptTs === undefined ? null : { eventId: "$x", data: { ts: receiptTs } },
             getLiveTimeline: () => ({ getEvents: () => [...(roomEvents.get(roomId)?.values() ?? [])] }),
             getThreads: () => [],
             getMember: () => null,
@@ -93,10 +98,33 @@ describe("ActivityListViewModel", () => {
         const ev = mkMessage(id, opts);
         if (highlight) highlights.add(id);
         timelineSet.addLiveEvent(ev, { addToState: false });
-        client.emit(RoomEvent.Timeline, ev, undefined, false, false, {
-            timeline: timelineSet.getLiveTimeline(),
-            liveEvent: true,
+    };
+
+    /** A notification as returned by /notifications, for an event which isn't loaded in its room */
+    const serverNotification = (id: string, { ts = 1, room = "!room:server" } = {}): object => ({
+        room_id: room,
+        actions: ["notify"],
+        ts,
+        read: false,
+        event: {
+            event_id: id,
+            type: "m.room.message",
+            sender: "@alice:server",
+            origin_server_ts: ts,
+            content: { body: `hello ${id}` },
+        },
+    });
+
+    /** A read receipt moving in a room, the user's own by default */
+    const emitReceipt = (user = ME): void => {
+        const ev = mkEvent({
+            event: true,
+            type: EventType.Receipt,
+            room: "!room:server",
+            user,
+            content: { $x: { [ReceiptType.Read]: { [user]: { ts: 1 } } } },
         });
+        client.emit(RoomEvent.Receipt, ev, fakeRoom("!room:server"));
     };
 
     /** A reaction arriving from sync in a room timeline */
@@ -130,6 +158,7 @@ describe("ActivityListViewModel", () => {
         vi.mocked(client.getSafeUserId).mockReturnValue(ME);
         roomEvents = new Map();
         read = new Set();
+        receiptTs = undefined;
         vi.mocked(client.getRoom).mockImplementation((roomId) => (roomId ? fakeRoom(roomId) : null));
         vi.mocked(client.getRooms).mockImplementation(() => [...roomEvents.keys()].map(fakeRoom));
         timelineSet = new EventTimelineSet(undefined, { timelineSupport: true });
@@ -158,21 +187,7 @@ describe("ActivityListViewModel", () => {
         vm.dispose();
         authedRequest.mockResolvedValue({
             next_token: "",
-            notifications: [
-                {
-                    room_id: "!dm:server",
-                    actions: ["notify"],
-                    ts: 1,
-                    read: false,
-                    event: {
-                        event_id: "$old",
-                        type: "m.room.message",
-                        sender: "@alice:server",
-                        origin_server_ts: 1,
-                        content: { body: "hi" },
-                    },
-                },
-            ],
+            notifications: [serverNotification("$old", { room: "!dm:server" })],
         });
         vm = new ActivityListViewModel({ client });
         expect(authedRequest).toHaveBeenLastCalledWith("GET", "/notifications", { limit: "20" });
@@ -186,7 +201,10 @@ describe("ActivityListViewModel", () => {
         addNotification("$1");
         addNotification("$2", { user: "@bob:server" });
         read.add("$1");
-        client.emit(RoomEvent.Receipt, {} as MatrixEvent, fakeRoom("!room:server"));
+        // Other people's receipts don't change what the user has read
+        emitReceipt("@bob:server");
+        expect(vm.getSnapshot().items[1].isUnread).toBe(true);
+        emitReceipt();
 
         const { items } = vm.getSnapshot();
         expect(items.map((i) => i.id)).toEqual(["$2", "$1"]);
@@ -270,7 +288,7 @@ describe("ActivityListViewModel", () => {
         addNotification("$3", { threadRoot: "$root", user: "@dave:server" });
         read.add("$1");
         read.add("$2");
-        client.emit(RoomEvent.Receipt, {} as MatrixEvent, fakeRoom("!room:server"));
+        emitReceipt();
 
         const ids = (): string[] => vm.getSnapshot().items.map((i) => i.id);
         expect(vm.getSnapshot().activeTabId).toBe("all");
@@ -311,6 +329,57 @@ describe("ActivityListViewModel", () => {
         expect(vm.getSnapshot().items.map((i) => i.count)).toEqual([1, 1]);
     });
 
+    it("tells whether older notifications, not loaded in their room, are read from the receipt time", async () => {
+        vm.dispose();
+        receiptTs = 5;
+        authedRequest.mockResolvedValue({
+            next_token: "",
+            // In different rooms, not to be grouped
+            notifications: [
+                serverNotification("$1", { ts: 1 }),
+                serverNotification("$10", { ts: 10, room: "!b:server" }),
+            ],
+        });
+        vm = new ActivityListViewModel({ client });
+        await vi.waitFor(() => expect(vm.getSnapshot().isLoading).toBe(false));
+        expect(vm.getSnapshot().items.map((i) => [i.id, i.isUnread])).toEqual([
+            ["$10", true],
+            ["$1", false],
+        ]);
+    });
+
+    it("fetches more pages while they have nothing for the active filter, up to a limit", async () => {
+        vm.dispose();
+        let page = 0;
+        authedRequest.mockClear().mockImplementation(async () => {
+            page++;
+            return { next_token: `token${page}`, notifications: [serverNotification(`$${page}`, { ts: 100 - page })] };
+        });
+        vm = new ActivityListViewModel({ client });
+        await vi.waitFor(() => expect(vm.getSnapshot().isLoading).toBe(false));
+        expect(authedRequest).toHaveBeenCalledTimes(1);
+
+        // Nothing to show: fetches 5 pages of plain messages, then gives up
+        vm.onToggleFilter("mentions");
+        await vi.waitFor(() => expect(vm.getSnapshot().isLoading).toBe(false));
+        expect(authedRequest).toHaveBeenCalledTimes(6);
+        expect(authedRequest).toHaveBeenLastCalledWith("GET", "/notifications", { limit: "20", from: "token5" });
+
+        // Stops at the first page with something to show
+        highlights.add("$7");
+        await vm.loadMore();
+        expect(authedRequest).toHaveBeenCalledTimes(7);
+        expect(vm.getSnapshot().items.map((i) => i.id)).toEqual(["$7"]);
+    });
+
+    it("fetches the latest notifications again when the js-sdk resets the notification timeline", async () => {
+        await vi.waitFor(() => expect(vm.getSnapshot().isLoading).toBe(false));
+        authedRequest.mockResolvedValue({ next_token: "", notifications: [serverNotification("$1")] });
+        timelineSet.resetLiveTimeline("end");
+        await vi.waitFor(() => expect(vm.getSnapshot().items.map((i) => i.id)).toEqual(["$1"]));
+        expect(authedRequest).toHaveBeenLastCalledWith("GET", "/notifications", { limit: "20" });
+    });
+
     it("stops paginating once the server has no more notifications", async () => {
         await vi.waitFor(() => expect(vm.getSnapshot().isLoading).toBe(false));
         vm.loadMore();
@@ -339,7 +408,7 @@ describe("ActivityListViewModel", () => {
         mkMessage("$1", { user: ME });
         addReaction("$2", "$1");
         read.add("$2");
-        client.emit(RoomEvent.Receipt, {} as MatrixEvent, fakeRoom("!room:server"));
+        emitReceipt();
         vm.onItemClick("$2");
         expect(spy).toHaveBeenCalledWith(expect.objectContaining({ event_id: "$1" }));
         expect(client.sendReadReceipt).not.toHaveBeenCalled();
