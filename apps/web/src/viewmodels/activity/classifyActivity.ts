@@ -9,6 +9,7 @@ import { EventType, type MatrixClient, type MatrixEvent, RelationType } from "ma
 import { type ActivityFilterId, type ActivityKind, type ActivityTabId } from "@element-hq/web-shared-components";
 
 import DMRoomMap from "../../utils/DMRoomMap";
+import { shouldDisplayReply } from "../../utils/Reply";
 
 /**
  * An activity, a notification or a reaction to one of the user's messages, and what it is about.
@@ -22,9 +23,9 @@ export interface ClassifiedActivity {
     isReaction: boolean;
     /** A reply to one of the user's messages */
     isReply: boolean;
-    /** A highlight: the user, @room or one of their keywords is mentioned */
+    /** A highlight other than a reply to the user: the user, @room or one of their keywords is mentioned */
     isMention: boolean;
-    /** A message in a thread, other than its root */
+    /** A message in a thread, other than its root, and not a reaction */
     isThread: boolean;
     /** In a direct message room */
     isDirect: boolean;
@@ -51,8 +52,9 @@ export function getReactionTarget(client: MatrixClient, event: MatrixEvent): Mat
  * intentional mentions of the reply, which include the author of the replied-to message.
  */
 function isReplyToUser(client: MatrixClient, event: MatrixEvent): boolean {
-    const replyEventId = event.replyEventId;
-    if (!replyEventId) return false;
+    // Not the fallback of a thread message, which points to the previous message of the thread
+    if (!shouldDisplayReply(event)) return false;
+    const replyEventId = event.replyEventId!;
     const userId = client.getUserId();
     const parent = client.getRoom(event.getRoomId())?.findEventById(replyEventId);
     if (parent) return parent.getSender() === userId;
@@ -67,8 +69,9 @@ export function classifyActivity(client: MatrixClient, event: MatrixEvent): Clas
     const target = getReactionTarget(client, event) ?? undefined;
     const isReaction = Boolean(target);
     const isReply = !isReaction && isReplyToUser(client, event);
-    const isMention = !isReaction && Boolean(client.getPushActionsForEvent(event)?.tweaks.highlight);
-    const isThread = Boolean(event.threadRootId && event.threadRootId !== event.getId());
+    // A reply mentions the author of the replied-to message, so a reply to the user is highlighted: not a mention
+    const isMention = !isReaction && !isReply && Boolean(client.getPushActionsForEvent(event)?.tweaks.highlight);
+    const isThread = !isReaction && Boolean(event.threadRootId && event.threadRootId !== event.getId());
     const isDirect = Boolean(DMRoomMap.shared().getUserIdForRoomId(event.getRoomId()!));
     const room = client.getRoom(event.getRoomId());
     const isUnread = Boolean(room && !room.hasUserReadEvent(client.getSafeUserId(), event.getId()!));

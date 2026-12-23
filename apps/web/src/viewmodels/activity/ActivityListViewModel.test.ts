@@ -61,7 +61,15 @@ describe("ActivityListViewModel", () => {
         } = {},
     ): MatrixEvent => {
         let relatesTo: object | undefined;
-        if (threadRoot) relatesTo = { rel_type: THREAD_RELATION_TYPE.name, event_id: threadRoot };
+        // In a thread, replyTo is the fallback for clients without threads
+        if (threadRoot && replyTo) {
+            relatesTo = {
+                "rel_type": THREAD_RELATION_TYPE.name,
+                "event_id": threadRoot,
+                "is_falling_back": true,
+                "m.in_reply_to": { event_id: replyTo },
+            };
+        } else if (threadRoot) relatesTo = { rel_type: THREAD_RELATION_TYPE.name, event_id: threadRoot };
         else if (replyTo) relatesTo = { "m.in_reply_to": { event_id: replyTo } };
         const ev = mkEvent({
             event: true,
@@ -92,7 +100,11 @@ describe("ActivityListViewModel", () => {
     };
 
     /** A reaction arriving from sync in a room timeline */
-    const addReaction = (id: string, target: string, { user = "@carol:server", room = "!room:server" } = {}): void => {
+    const addReaction = (
+        id: string,
+        target: string,
+        { user = "@carol:server", room = "!room:server", threadRoot = undefined as string | undefined } = {},
+    ): void => {
         const ev = mkEvent({
             event: true,
             id,
@@ -102,6 +114,8 @@ describe("ActivityListViewModel", () => {
             ts: Number(id.slice(1)),
             content: { "m.relates_to": { rel_type: RelationType.Annotation, event_id: target, key: "👍" } },
         });
+        // The js-sdk puts reactions to thread messages in the thread
+        if (threadRoot) ev.setThreadId(threadRoot);
         roomEvents.get(room)?.set(id, ev);
         client.emit(RoomEvent.Timeline, ev, undefined, false, false, {
             // A room timeline, not the notification one
@@ -219,11 +233,16 @@ describe("ActivityListViewModel", () => {
         mkMessage("$1", { user: ME });
         addNotification("$2", { highlight: true, user: "@bob:server" });
         addNotification("$3", { threadRoot: "$root" });
-        addNotification("$4", { replyTo: "$1", user: "@dave:server" });
+        // Highlighted, as replies mention the author of the replied-to message
+        addNotification("$4", { replyTo: "$1", user: "@dave:server", highlight: true });
         addReaction("$5", "$1");
         addNotification("$6", { room: "!dm:server" });
         mkMessage("$7", { user: ME, room: "!dm:server" });
         addReaction("$8", "$7", { room: "!dm:server" });
+        mkMessage("$9", { user: ME, threadRoot: "$root" });
+        addReaction("$10", "$9", { threadRoot: "$root" });
+        // Its reply fallback points to the user's thread message, but it's not a reply
+        addNotification("$11", { threadRoot: "$root", replyTo: "$9", user: "@bob:server" });
         read.add("$2");
 
         const ids = (): string[] => vm.getSnapshot().items.map((i) => i.id);
@@ -232,17 +251,17 @@ describe("ActivityListViewModel", () => {
         vm.onToggleFilter("direct");
         expect(ids()).toEqual(["$6"]);
         vm.onToggleFilter("threads");
-        expect(ids()).toEqual(["$3"]);
+        expect(ids()).toEqual(["$11", "$3"]);
         vm.onToggleFilter("replies");
         expect(ids()).toEqual(["$4"]);
         vm.onToggleFilter("reactions");
-        expect(ids()).toEqual(["$8", "$5"]);
+        expect(ids()).toEqual(["$10", "$8", "$5"]);
         expect(vm.getSnapshot().activeFilterId).toBe("reactions");
 
         // Clicking the active filter again clears it
         vm.onToggleFilter("reactions");
         expect(vm.getSnapshot().activeFilterId).toBeUndefined();
-        expect(ids()).toHaveLength(6);
+        expect(ids()).toHaveLength(8);
     });
 
     it("shows only unread activity in the unread tab, combined with the filter", () => {
