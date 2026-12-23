@@ -41,9 +41,9 @@ describe("<RoomListPanel />", () => {
     const sdkContext = new TestSDKContext();
     sdkContext._client = client;
 
-    function renderComponent(activeSpace: string = MetaSpace.Home) {
+    function renderComponent() {
         return render(
-            <RoomListPanel activeSpace={activeSpace} />,
+            <RoomListPanel activeSpace={MetaSpace.Home} />,
             clientAndSDKContextRenderOptions(client, sdkContext),
         );
     }
@@ -53,13 +53,6 @@ describe("<RoomListPanel />", () => {
 
         // By default, we consider shouldShowComponent(UIComponent.FilterContainer) should return true
         vi.mocked(shouldShowComponent).mockReturnValue(true);
-    });
-
-    it("should render the activity list in the activity metaspace", () => {
-        client.getNotifTimelineSet = vi.fn().mockReturnValue(null);
-        renderComponent(MetaSpace.Activity);
-        expect(screen.getByText("You're all caught up")).toBeInTheDocument();
-        expect(screen.queryByRole("listbox", { name: "Room list" })).toBeNull();
     });
 
     it("should render the RoomListSearch component when UIComponent.FilterContainer is at true", () => {

@@ -9,14 +9,7 @@ import { render } from "@test-utils";
 import { describe, it, expect } from "vitest";
 import React from "react";
 
-import {
-    Default,
-    NoSpaceMenu,
-    CollapseSections,
-    ExpandSections,
-    NoComposeMenu,
-    ActivityView,
-} from "./RoomListHeaderView.stories";
+import { Default, NoSpaceMenu, CollapseSections, ExpandSections, NoComposeMenu } from "./RoomListHeaderView.stories";
 
 describe("RoomListHeaderView", () => {
     it("renders the default state", () => {
@@ -54,11 +47,5 @@ describe("RoomListHeaderView", () => {
         const collapseButton = getByRole("button", { name: "Collapse all sections" });
         collapseButton.click();
         expect(CollapseSections.composed.args?.collapseOrExpandSections).toHaveBeenCalled();
-    });
-
-    it("hides the room list options in the activity view", () => {
-        const { queryByRole } = render(<ActivityView.Component />);
-        expect(queryByRole("button", { name: "Room Options" })).toBeNull();
-        expect(queryByRole("button", { name: "Collapse all sections" })).toBeNull();
     });
 });

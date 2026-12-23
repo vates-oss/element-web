@@ -21,7 +21,6 @@ export const UPDATE_SUGGESTED_ROOMS = Symbol("suggested-rooms");
 
 export enum MetaSpace {
     Home = "home-space",
-    Activity = "activity-space",
     Orphans = "orphans-space",
     VideoRooms = "video-rooms-space",
 }
@@ -34,8 +33,6 @@ export const getMetaSpaceName = (spaceKey: MetaSpace, allRoomsInHome = false): s
             return _t("common|orphan_rooms");
         case MetaSpace.VideoRooms:
             return _t("voip|metaspace_video_rooms|conference_room_section");
-        case MetaSpace.Activity:
-            return _t("common|activity");
     }
 };
 
@@ -54,5 +51,5 @@ export interface ISuggestedRoom extends HierarchyRoom {
 }
 
 export function isMetaSpace(spaceKey?: SpaceKey): spaceKey is MetaSpace {
-    return Object.values<string | undefined>(MetaSpace).includes(spaceKey);
+    return spaceKey === MetaSpace.Home || spaceKey === MetaSpace.Orphans || spaceKey === MetaSpace.VideoRooms;
 }

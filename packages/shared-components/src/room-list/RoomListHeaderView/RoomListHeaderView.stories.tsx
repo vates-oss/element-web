@@ -100,14 +100,6 @@ export const LongTitle = meta.story({
     },
 });
 
-export const ActivityView = meta.story({
-    args: {
-        title: "Activity",
-        isActivityViewActive: true,
-        collapseSections: "collapse",
-    },
-});
-
 export const CollapseSections = meta.story({
     args: {
         collapseSections: "collapse",
