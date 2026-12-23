@@ -27,9 +27,8 @@ type ModuleApi = Pick<Api, "config" | "urlPreviews" | "i18n" | "settings" | "cus
  * fetches them with that viewer's own Plane credentials.
  */
 export default class PlanePreviewsModule implements Module {
-    // Also needs the settings API of the next module API release (registerSettings, setValue,
-    // getValueWatchable): raise to ^2.7.0 once it is out.
-    public static readonly moduleApiVersion = "^2.6.0";
+    // 2.7.0 added the settings API (registerSettings, setValue, getValueWatchable).
+    public static readonly moduleApiVersion = "^2.7.0";
 
     private config?: PlanePreviewsConfig;
     private previews?: PlanePreviews;

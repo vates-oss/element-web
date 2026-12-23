@@ -110,6 +110,7 @@ export function createTestClient(): MatrixClient {
 
         secretStorage: {
             get: vi.fn(),
+            getKey: vi.fn().mockResolvedValue(null),
             isStored: vi.fn().mockReturnValue(false),
             checkKey: vi.fn().mockResolvedValue(false),
             hasKey: vi.fn().mockReturnValue(false),
@@ -121,6 +122,7 @@ export function createTestClient(): MatrixClient {
             setPendingEvents: vi.fn().mockResolvedValue(undefined),
             storeRoom: vi.fn(),
             removeRoom: vi.fn(),
+            accountData: [],
         },
 
         getCrypto: vi.fn().mockReturnValue({
@@ -143,6 +145,8 @@ export function createTestClient(): MatrixClient {
             }),
             bootstrapSecretStorage: vi.fn(),
             isDehydrationSupported: vi.fn().mockResolvedValue(false),
+            isDehydrationKeyCached: vi.fn().mockResolvedValue(false),
+            getNextScheduledDehydration: vi.fn().mockReturnValue(undefined),
             restoreKeyBackup: vi.fn(),
             restoreKeyBackupWithPassphrase: vi.fn(),
             loadSessionBackupPrivateKeyFromSecretStorage: vi.fn(),
@@ -320,8 +324,8 @@ export function createTestClient(): MatrixClient {
         _unstable_sendStickyEvent: vi.fn(),
         _unstable_sendStickyDelayedEvent: vi.fn(),
         getRTCTransports: vi.fn(),
+        delegateDelayedLeave: vi.fn(),
         getLivekitToken: vi.fn(),
-        _unstable_delegateDelayedLeave: vi.fn(),
         cachedRtcTransports: {
             wait: vi.fn().mockResolvedValue([]),
             get: vi.fn().mockReturnValue([]),

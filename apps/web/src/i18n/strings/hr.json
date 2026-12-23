@@ -22,7 +22,6 @@
         "add": "Dodaj",
         "add_existing_room": "Dodaj postojeću sobu",
         "apply": "Primijeni",
-        "approve": "Odobri",
         "ask_to_join": "Zatraži pridruživanje",
         "back": "Natrag",
         "call": "Poziv",
@@ -565,7 +564,6 @@
         "save": "Spremi",
         "saved": "Spremljeno",
         "saving": "U tijeku je spremanje…",
-        "secure_backup": "Zaštićena sigurnosna kopija",
         "select_all": "Odaberi sve",
         "server": "Poslužitelj",
         "settings": "Postavke",
@@ -994,12 +992,6 @@
             "heading": "Moguće je da je ugroženo jedno od sljedećeg:",
             "title": "Vaše poruke nisu zaštićene"
         },
-        "new_recovery_method_detected": {
-            "description_1": "Otkriven je novi sigurnosni izraz i ključ za zaštićene poruke.",
-            "description_2": "Ovaj uređaj šifrira povijest služeći se novim načinom oporavka.",
-            "title": "Nov način oporavka",
-            "warning": "Ako niste postavili nov način oporavka, napadač možda pokušava pristupiti vašem računu. Odmah u postavkama promijenite zaporku računa i postavite nov način oporavka."
-        },
         "pinned_identity_changed": "Poništen je digitalni identitet %(displayName)s (<b>%(userId)s</b>). <a>Saznajte više</a>",
         "pinned_identity_changed_no_displayname": "Poništen je digitalni identitet korisnika <b>%(userId)s</b>. <a>Saznajte više</a>",
         "recovery_key_description": "Vaši se razgovori automatski sigurnosno kopiraju sveobuhvatnim šifriranjem. Da biste vratili ovu sigurnosnu kopiju i zadržali svoj digitalni identitet kada izgubite pristup svim svojim uređajima, trebat će vam ključ za oporavak.",
@@ -1010,7 +1002,6 @@
             "warning": "Ako niste uklonili način oporavka, napadač možda pokušava pristupiti vašem računu. Odmah u postavkama promijenite zaporku računa i postavite nov način oporavka."
         },
         "set_up_recovery": "Napravite sigurnosnu kopiju svojih razgovora",
-        "set_up_toast_title": "Postavljanje zaštićene sigurnosne kopije",
         "turn_on_key_storage": "Uključi pohranu ključeva",
         "turn_on_key_storage_description": "To će vam omogućiti pregled povijesti razgovora na bilo kojem novom uređaju i potrebno je za sigurnosno kopiranje razgovora i digitalnog identiteta.",
         "unable_to_setup_keys_error": "Nije moguće postaviti ključeve",
@@ -1602,8 +1593,6 @@
         "sliding_sync_disabled_notice": "Ponovno se prijavite da biste onemogućili",
         "sliding_sync_server_no_support": "Vaš poslužitelj nema podršku",
         "unrealiable_e2e": "Nepouzdano u šifriranim sobama",
-        "url_preview_bundle": "Paket za pretpregled URL-ova (MSC4095)",
-        "url_preview_bundle_description": "Pošaljite pretpreglede URL-ova u paketu sa sadržajem poruke",
         "video_rooms": "Videosobe",
         "video_rooms_a_new_way_to_chat": "Nov način razgovora putem glasa i videa u %(brand)s.",
         "video_rooms_always_on_voip_channels": "Videosobe su VoIP kanali koji su uvijek uključeni i ugrađeni u sobu u %(brand)s.",
@@ -1854,7 +1843,6 @@
     "powered_by_matrix": "Pokreće Matrix",
     "presence": {
         "away": "Odsutan/na",
-        "busy": "Zauzeto",
         "idle": "U mirovanju",
         "idle_for": "U mirovanju %(duration)s",
         "offline": "Izvan mreže",
@@ -1904,8 +1892,6 @@
         "count_of_successfully_restored_keys": "Uspješno je obnovljeno %(sessionCount)s ključeva",
         "enter_key_description": "Pristupite povijesti zaštićenih poruka i postavite zaštićene poruke tako da unesete ključ za oporavak.",
         "enter_key_title": "Unesi ključ za oporavak",
-        "incorrect_security_phrase_dialog": "Sigurnosna kopija nije se mogla dešifrirati ovim sigurnosnim izrazom: provjerite jeste li unijeli ispravan sigurnosni izraz.",
-        "incorrect_security_phrase_title": "Netočan sigurnosni izraz",
         "key_backup_warning": "<b>Upozorenje</b>: sigurnosnu kopiju ključa trebali biste postaviti samo s pouzdanog računala.",
         "key_fetch_in_progress": "Dohvaćanje ključeva s poslužitelja…",
         "key_forgotten_text": "Ako ste zaboravili ključ za oporavak, možete <button>postaviti nove mogućnosti oporavka</button>",
@@ -1915,8 +1901,6 @@
         "load_error_content": "Nije moguće učitati status sigurnosne kopije",
         "load_keys_progress": "%(completed)s od %(total)s obnovljenih ključeva",
         "no_backup_error": "Nije pronađena sigurnosna kopija!",
-        "recovery_key_mismatch_description": "Sigurnosna kopija nije se mogla dešifrirati ovim ključem za oporavak: provjerite jeste li unijeli ispravan ključ za oporavak.",
-        "recovery_key_mismatch_title": "Neusklađenost ključa za oporavak",
         "restore_failed_error": "Nije moguće vratiti sigurnosnu kopiju"
     },
     "right_panel": {
@@ -2553,7 +2537,6 @@
                 "breadcrumb_description": "Ako nemate pristup drugim potvrđenim uređajima i nemate ključ za oporavak, morat ćete poništiti svoj digitalni identitet kako biste mogli nastaviti upotrebljavati aplikaciju.",
                 "breadcrumb_description_no_verification_method": "Nemate pristup drugim potvrđenim uređajima ili ključ za oporavak, pa ćete morati poništiti svoj digitalni identitet da biste mogli nastaviti upotrebljavati aplikaciju. ",
                 "breadcrumb_first_description": "Sačuvat će se podatci o vašem računu, kontakti, postavke i popis razgovora",
-                "breadcrumb_first_description_no_encrypted_devices": "Izgleda da još nemate nijedan razgovor. Ako je to tako, možete sigurno nastaviti s resetiranjem svog digitalnog identiteta",
                 "breadcrumb_fourth_description": "Sve uređaje na koje ste prijavljeni trebat će ponovno potvrditi",
                 "breadcrumb_page": "Poništi šifriranje",
                 "breadcrumb_second_description": "Izgubit ćete svu povijest poruka koja je pohranjena samo na poslužitelju",
@@ -2718,34 +2701,6 @@
             "default_label": "Dopustite korisnicima da vas pozovu u sobe"
         },
         "jump_to_bottom_on_send": "Skoči na dno vremenske trake prilikom slanja poruke",
-        "key_backup": {
-            "setup_secure_backup": {
-                "backup_setup_success_description": "Vaši se ključevi sada sigurnosno kopiraju s ovog uređaja.",
-                "backup_setup_success_title": "Uspjela je izrada zaštićene sigurnosne kopije",
-                "cancel_warning": "Ako sada otkažete, mogli biste izgubiti šifrirane poruke i podatke ako izgubite pristup svojim prijavama.",
-                "confirm_security_phrase": "Potvrdite svoj sigurnosni izraz",
-                "description": "Zaštitite se od gubitka pristupa šifriranim porukama i podatcima izradom sigurnosnih kopija ključeva za šifriranje na svom poslužitelju.",
-                "download_or_copy": "%(downloadButton)s ili %(copyButton)s",
-                "enter_phrase_description": "Unesite sigurnosni izraz koji samo vi znate jer će se upotrebljavati za zaštitu vaših podataka. Radi sigurnosti ne biste trebali izabrati zaporku koju upotrebljavate za račun.",
-                "enter_phrase_title": "Unesite sigurnosni izraz",
-                "enter_phrase_to_confirm": "Još jednom unesite sigurnosni izraz kako biste ga potvrdili.",
-                "generate_security_key_description": "Generirat ćemo ključ za oporavak koji možete spremiti na sigurno mjesto, poput upravitelja zaporki ili sefa.",
-                "generate_security_key_title": "Generiraj ključ za oporavak",
-                "pass_phrase_match_failed": "To se ne poklapa.",
-                "pass_phrase_match_success": "To se poklapa!",
-                "phrase_strong_enough": "Odlično! Ovaj je sigurnosni izraz dovoljno jak.",
-                "secret_storage_query_failure": "Nije moguće provjeriti status pohrane ključeva",
-                "security_key_safety_reminder": "Ključ za oporavak spremite na sigurno mjesto, poput upravitelja zaporki ili sefa, jer se upotrebljava za zaštitu vaših šifriranih podataka.",
-                "set_phrase_again": "Vrati se da ga ponovno postaviš.",
-                "settings_reminder": "Također možete postaviti zaštićenu sigurnosnu kopiju i upravljati svojim ključevima u postavkama.",
-                "title_confirm_phrase": "Potvrdi sigurnosni izraz",
-                "title_save_key": "Spremi ključ za oporavak",
-                "title_set_phrase": "Postavi sigurnosni izraz",
-                "unable_to_setup": "Nije moguće postaviti pohranu ključeva",
-                "use_different_passphrase": "Želite li upotrijebiti drugi pristupni izraz?",
-                "use_phrase_only_you_know": "Upotrijebite tajni izraz koju samo vi znate, a po želji spremite i ključ za oporavak za potrebe sigurnosne kopije."
-            }
-        },
         "key_export_import": {
             "confirm_passphrase": "Potvrdi pristupni izraz",
             "enter_passphrase": "Unesi pristupni izraz",
@@ -2874,8 +2829,6 @@
             "bulk_options_accept_all_invites": "Prihvati sve pozivnice od %(invitedRooms)s",
             "bulk_options_reject_all_invites": "Odbij sve pozivnice od %(invitedRooms)s",
             "bulk_options_section": "Mogućnosti za masovne radnje",
-            "dehydrated_device_description": "Značajka izvanmrežnog uređaja omogućuje vam primanje šifriranih poruka čak i kada niste prijavljeni ni na jedan uređaj",
-            "dehydrated_device_enabled": "Omogućen je izvanmrežni uređaj",
             "dialog_title": "<strong>Postavke:</strong> Sigurnost i privatnost",
             "e2ee_default_disabled_warning": "Vaš davatelj usluge računa zadano je onemogućio sveobuhvatno šifriranje u privatnim sobama i izravnim porukama.",
             "enable_message_search": "Omogući pretraživanje poruka u šifriranim sobama",
@@ -3197,7 +3150,6 @@
         "view": "Pregledava sobu s navedenom adresom",
         "whois": "Prikazuje informacije o korisniku"
     },
-    "sliding_sync_legacy_no_longer_supported": "Naslijeđeni sliding sync više nije podržan: ponovno se prijavite kako biste omogućili novu sliding sync oznaku",
     "space": {
         "add_existing_room_space": {
             "create": "Želite li umjesto toga dodati novu sobu?",
@@ -4154,9 +4106,6 @@
     "widget": {
         "added_by": "Widget je dodao/la",
         "capabilities_dialog": {
-            "content_starting_text": "Ovaj widget želi:",
-            "decline_all_permission": "Odbij sve",
-            "remember_Selection": "Upamti moj odabir za ovaj widget",
             "title": "Odobri dopuštenja widgeta"
         },
         "capability": {
@@ -4181,8 +4130,6 @@
             "see_avatar_change_this_room": "Vidite kada se avatar promijeni u ovoj sobi",
             "see_event_type_sent_active_room": "Vidite događaje <b>%(eventType)s</b> objavljene u vašoj aktivnoj sobi",
             "see_event_type_sent_this_room": "Vidite događaje <b>%(eventType)s</b> objavljene u ovoj sobi",
-            "see_images_sent_active_room": "Vidite slike objavljene u vašoj aktivnoj sobi",
-            "see_images_sent_this_room": "Vidite slike objavljene u ovoj sobi",
             "see_messages_sent_active_room": "Vidite poruke objavljene u vašoj aktivnoj sobi",
             "see_messages_sent_this_room": "Vidi poruke objavljene u ovoj sobi",
             "see_msgtype_sent_active_room": "Vidite <b>%(msgtype)s</b> poruke objavljene u vašoj aktivnoj sobi",
@@ -4191,24 +4138,16 @@
             "see_name_change_this_room": "Vidite kada se ime promijeni u ovoj sobi",
             "see_sent_emotes_active_room": "Vidite emotikone objavljene u vašoj aktivnoj sobi",
             "see_sent_emotes_this_room": "Vidite emotikone objavljene u ovoj sobi",
-            "see_sent_files_active_room": "Vidite općenite datoteke objavljene u vašoj aktivnoj sobi",
-            "see_sent_files_this_room": "Vidite općenite datoteke objavljene u ovoj sobi",
             "see_sticker_posted_active_room": "Vidite kada netko objavi naljepnicu u vašoj aktivnoj sobi",
             "see_sticker_posted_this_room": "Vidite kada se u ovoj sobi objavi naljepnica",
             "see_text_messages_sent_active_room": "Vidite tekstne poruke objavljene u vašoj aktivnoj sobi",
             "see_text_messages_sent_this_room": "Vidite tekstne poruke objavljene u ovoj sobi",
             "see_topic_change_active_room": "Vidite kada se tema promijeni u vašoj aktivnoj sobi",
             "see_topic_change_this_room": "Vidite kada se tema promijeni u ovoj sobi",
-            "see_videos_sent_active_room": "Vidite videozapise objavljene u vašoj aktivnoj sobi",
-            "see_videos_sent_this_room": "Vidite videozapise objavljene u ovoj sobi",
             "send_emotes_active_room": "Šaljite emotikone u svojoj aktivnoj sobi u svoje ime",
             "send_emotes_this_room": "Šaljite emotikone u ovoj sobi u svoje ime",
             "send_event_type_active_room": "Šaljite događaje <b>%(eventType)s</b> u svojoj aktivnoj sobi u svoje ime",
             "send_event_type_this_room": "Šaljite događaje <b>%(eventType)s</b> u ovoj sobi u svoje ime",
-            "send_files_active_room": "Šaljite općenite datoteke u svojoj aktivnoj sobi u svoje ime",
-            "send_files_this_room": "Šaljite općenite datoteke u ovoj sobi u svoje ime",
-            "send_images_active_room": "Šaljite slike u svojoj aktivnoj sobi u svoje ime",
-            "send_images_this_room": "Šaljite slike u ovoj sobi u svoje ime",
             "send_messages_active_room": "Šaljite poruke u svojoj aktivnoj sobi u svoje ime",
             "send_messages_this_room": "Šaljite poruke u ovoj sobi u svoje ime",
             "send_msgtype_active_room": "Šaljite <b>%(msgtype)s</b> poruke u svojoj aktivnoj sobi u svoje ime",
@@ -4219,8 +4158,6 @@
             "send_stickers_this_room_as_you": "Pošalji naljepnice u ovu sobu u svoje ime",
             "send_text_messages_active_room": "Šaljite tekstne poruke u svojoj aktivnoj sobi u svoje ime",
             "send_text_messages_this_room": "Šaljite tekstne poruke u ovoj sobi u svoje ime",
-            "send_videos_active_room": "Šaljite videozapise u svojoj aktivnoj sobi u svoje ime",
-            "send_videos_this_room": "Šaljite videozapise u ovoj sobi u svoje ime",
             "specific_room": "U gore navedenu, ali i u <Room />",
             "switch_room": "Promijeni koju sobu pregledavaš",
             "switch_room_message_user": "Promijenite koju sobu, poruku ili korisnika pregledavate"

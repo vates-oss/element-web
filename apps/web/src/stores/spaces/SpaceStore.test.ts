@@ -20,6 +20,7 @@ import {
     RoomEvent,
     JoinRule,
     type RoomState,
+    SyncState,
 } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import * as testUtils from "test-utils";
@@ -34,12 +35,11 @@ import {
     UPDATE_TOP_LEVEL_SPACES,
 } from ".";
 import DMRoomMap from "../../../src/utils/DMRoomMap";
-import defaultDispatcher from "../../../src/dispatcher/dispatcher";
+import defaultDispatcher, { MatrixDispatcher } from "../../../src/dispatcher/dispatcher";
 import SettingsStore from "../../../src/settings/SettingsStore";
 import { SettingLevel } from "../../settings/SettingLevel";
 import { Action } from "../../dispatcher/actions";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
-import RoomListStoreV3 from "../room-list-v3/RoomListStoreV3";
 import { DefaultTagID } from "../room-list-v3/skip-list/tag";
 import { RoomNotificationStateStore } from "../notifications/RoomNotificationStateStore";
 import { type SummarizedNotificationState } from "../notifications/SummarizedNotificationState";
@@ -1371,7 +1371,7 @@ describe("SpaceStore", () => {
             const state = RoomNotificationStateStore.instance.getRoomState(room);
             // @ts-ignore
             state._level = NotificationLevel.Notification;
-            vi.spyOn(RoomListStoreV3.instance, "getSortedRoomsInActiveSpace").mockReturnValue({
+            vi.spyOn(sdkContext.roomListStore, "getSortedRoomsInActiveSpace").mockReturnValue({
                 spaceId: MetaSpace.Home,
                 sections: [{ tag: DefaultTagID.Untagged, rooms: [room] }],
             });
@@ -1395,7 +1395,7 @@ describe("SpaceStore", () => {
             const state = RoomNotificationStateStore.instance.getRoomState(room);
             // @ts-ignore
             state._level = NotificationLevel.Notification;
-            vi.spyOn(RoomListStoreV3.instance, "getSortedRoomsInActiveSpace").mockReturnValue({
+            vi.spyOn(sdkContext.roomListStore, "getSortedRoomsInActiveSpace").mockReturnValue({
                 spaceId: MetaSpace.Home,
                 sections: [{ tag: DefaultTagID.Untagged, rooms: [room] }],
             });
@@ -1427,7 +1427,7 @@ describe("SpaceStore", () => {
             const mentioned = mkRoom(room2);
             // @ts-ignore
             RoomNotificationStateStore.instance.getRoomState(mentioned)._level = NotificationLevel.Highlight;
-            vi.spyOn(RoomListStoreV3.instance, "getSortedRoomsInActiveSpace").mockReturnValue({
+            vi.spyOn(sdkContext.roomListStore, "getSortedRoomsInActiveSpace").mockReturnValue({
                 spaceId: MetaSpace.Home,
                 sections: [{ tag: DefaultTagID.Untagged, rooms: [unread, mentioned] }],
             });
@@ -1452,7 +1452,7 @@ describe("SpaceStore", () => {
             const state = RoomNotificationStateStore.instance.getRoomState(room);
             // @ts-ignore
             state._level = NotificationLevel.None;
-            vi.spyOn(RoomListStoreV3.instance, "getSortedRoomsInActiveSpace").mockReturnValue({
+            vi.spyOn(sdkContext.roomListStore, "getSortedRoomsInActiveSpace").mockReturnValue({
                 spaceId: MetaSpace.Home,
                 sections: [{ tag: DefaultTagID.Untagged, rooms: [room] }],
             });
@@ -1492,6 +1492,63 @@ describe("SpaceStore", () => {
 
             expect(destroySpy).toHaveBeenCalled();
             expect(store.getNotificationState(MetaSpace.Home)).not.toBe(state);
+        });
+    });
+
+    describe("visible rooms", () => {
+        it("works out the client's visible rooms once per room update", async () => {
+            mkSpace(space1, [room1]);
+            const newRoom = mkRoom(room2);
+            // A store of its own, given the room directly, as other stores in this file may also be listening to the
+            // client
+            const updatedStore = new SpaceStore(new MatrixDispatcher(), sdkContext);
+            await setupAsyncStoreWithClient(updatedStore, client);
+            try {
+                vi.mocked(client).getVisibleRooms.mockClear();
+
+                // Each call walks every room's predecessors, so one update should share it between its rebuilds
+                (updatedStore as unknown as { onRoom(room: Room): void }).onRoom(newRoom);
+
+                expect(client.getVisibleRooms).toHaveBeenCalledTimes(1);
+            } finally {
+                updatedStore.destroy();
+            }
+        });
+    });
+
+    describe("startup", () => {
+        it("does not recompute the spaces for each room of the cached sync replay", async () => {
+            // A store started during session restore, before the client has replayed its cached sync
+            vi.mocked(client).getSyncState.mockReturnValue(null);
+            vi.mocked(client).isInitialSyncComplete.mockReturnValue(false);
+            // Its own dispatcher, so that the PREPARED action below doesn't reach the app's other stores
+            const dispatcher = new MatrixDispatcher();
+            const startupStore = new SpaceStore(dispatcher, sdkContext);
+            const onRoomsUpdate = vi.spyOn(startupStore as unknown as { onRoomsUpdate(): void }, "onRoomsUpdate");
+            try {
+                await startupStore.start();
+
+                // The replay emits a Room event per joined room
+                for (const roomId of [room1, room2, room3]) {
+                    client.emit(ClientEvent.Room, mkRoom(roomId));
+                }
+                expect(startupStore.matrixClient).toBeNull();
+                expect(onRoomsUpdate).not.toHaveBeenCalled();
+
+                // Once PREPARED, the store adopts the client and follows its rooms again
+                dispatcher.dispatch(
+                    { action: "MatrixActions.sync", state: SyncState.Prepared, prevState: null, matrixClient: client },
+                    true,
+                );
+                expect(startupStore.matrixClient).toBe(client);
+                onRoomsUpdate.mockClear();
+                client.emit(ClientEvent.Room, mkRoom(room4));
+                expect(onRoomsUpdate).toHaveBeenCalledTimes(1);
+            } finally {
+                startupStore.destroy();
+                vi.mocked(client).getSyncState.mockReturnValue(SyncState.Syncing);
+                vi.mocked(client).isInitialSyncComplete.mockReturnValue(true);
+            }
         });
     });
 });

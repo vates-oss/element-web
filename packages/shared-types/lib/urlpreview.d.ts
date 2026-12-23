@@ -102,7 +102,7 @@ export interface UrlPreview {
     /**
      * What to include when the preview is bundled into a sent message (MSC4095).
      * - `"full"` (default): the title, description, og:url and image.
-     * - `"url-only"`: only `matched_url` (plus `additionalBundleContent`), so that each recipient builds
+     * - `"url-only"`: only `matrix:matched_url` (plus `additionalBundleContent`), so that each recipient builds
      *   their own preview, e.g. when the preview content depends on the viewer's credentials.
      */
     bundleMode?: "full" | "url-only";

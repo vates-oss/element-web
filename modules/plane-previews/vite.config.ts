@@ -6,22 +6,31 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { fileURLToPath } from "node:url";
-import { mergeConfig } from "vitest/config";
+import { defineConfig, mergeConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import baseConfig from "@element-hq/element-web-module-api/vite.base.ts";
 
-export default mergeConfig(baseConfig, {
-    build: {
-        lib: {
-            entry: {
-                "index": fileURLToPath(import.meta.resolve("./src/index.ts")),
-                // Script of public/plane-oauth-callback.html, the page Plane redirects to after OAuth consent.
-                "plane-oauth-callback": fileURLToPath(import.meta.resolve("./src/oauthCallbackPage.ts")),
-            },
-            name: "element-web-module-plane-previews",
-            fileName: (_format: string, entryName: string) => `${entryName}.js`,
-            formats: ["es"],
+// The base config builds a single file, so the script of public/plane-oauth-callback.html, the page Plane
+// redirects to after OAuth consent, has a build of its own: `vite build --mode callback`, after the module's.
+export default defineConfig(({ mode }) =>
+    mergeConfig(baseConfig, {
+        build: {
+            lib:
+                mode === "callback"
+                    ? {
+                          entry: fileURLToPath(import.meta.resolve("./src/oauthCallbackPage.ts")),
+                          fileName: "plane-oauth-callback",
+                          formats: ["es"],
+                      }
+                    : {
+                          entry: fileURLToPath(import.meta.resolve("./src/index.ts")),
+                          name: "element-web-module-plane-previews",
+                          fileName: "index",
+                          formats: ["es"],
+                      },
+            // Keep the module's build in lib/.
+            emptyOutDir: mode !== "callback",
         },
-    },
-    plugins: [react()],
-});
+        plugins: [react()],
+    }),
+);

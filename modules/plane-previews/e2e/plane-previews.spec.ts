@@ -100,12 +100,16 @@ async function mockPlane(context: BrowserContext): Promise<void> {
         return route.fulfill({ status: 404, headers: CORS, json: { error: "Not found" } });
     });
 
-    // The consent screen: the user consents at once, and Plane redirects to the callback page.
+    // The consent screen: the user consents at once, and Plane sends the window on to the callback page. A script
+    // does it rather than a redirect, because the routes do not see where a redirect they fulfilled leads.
     await context.route(`${PLANE}/auth/o/authorize-app/**`, async (route) => {
         const params = new URL(route.request().url()).searchParams;
         const callback = new URL(params.get("redirect_uri")!);
         callback.search = new URLSearchParams({ code: "the-code", state: params.get("state")! }).toString();
-        await route.fulfill({ status: 302, headers: { Location: callback.toString() } });
+        await route.fulfill({
+            contentType: "text/html",
+            body: `<script>location.replace(${JSON.stringify(callback.toString())})</script>`,
+        });
     });
 
     // The token exchange endpoint, standing for the example one.
@@ -205,7 +209,7 @@ test.describe("Plane previews with a personal token", () => {
             chunk: { type: string; content: Record<string, unknown> }[];
         }>("GET", `/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=10`, user.accessToken);
         const message = chunk.find((event) => event.type === "m.room.message");
-        expect(message?.content["com.beeper.linkpreviews"]).toEqual([{ matched_url: LINK }]);
+        expect(message?.content["m.url_previews"]).toEqual([{ "matrix:matched_url": LINK }]);
     });
 });
 

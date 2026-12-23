@@ -1,11 +1,19 @@
 {
+    "be": {
+        "close_label": "Закрыць меню",
+        "logo_alt": "Лагатып партала",
+        "logo_link_label": "Паказаць партал",
+        "menu_label": "Меню",
+        "trigger_label": "Паказаць меню",
+        "univention_error": "Не ўдалося атрымаць цэнтральную навігацыю з партала"
+    },
     "de_DE": {
         "close_label": "Menü schließen",
-        "logo_alt": "Portal Logo",
+        "logo_alt": "Portal-Logo",
         "logo_link_label": "Portal anzeigen",
         "menu_label": "Menü",
         "trigger_label": "Menü anzeigen",
-        "univention_error": "Konnte die zentrale Navigation nicht aus dem Portal abrufen"
+        "univention_error": "Die zentrale Navigation konnte nicht aus dem Portal abgerufen werden"
     },
     "en": {
         "close_label": "Close menu",
@@ -60,7 +68,8 @@
         "logo_alt": "Portalens logotyp",
         "logo_link_label": "Visa portal",
         "menu_label": "Meny",
-        "trigger_label": "Visa meny"
+        "trigger_label": "Visa meny",
+        "univention_error": "Det gick inte att hämta den centrala navigeringen från portalen"
     },
     "uk": {
         "close_label": "Закрити меню",

@@ -4,7 +4,7 @@
     "targets": {
         "build": {
             "cache": true,
-            "command": "vite build",
+            "command": "vite build && vite build --mode callback",
             "inputs": [
                 "production",
                 "buildConfig",

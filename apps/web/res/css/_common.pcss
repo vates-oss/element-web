@@ -42,6 +42,7 @@ Please see LICENSE files in the repository root for full details.
 }
 
 #matrixchat {
+    height: 100%;
     /* This is required to ensure Compound tooltips correctly draw where they should with z-index: auto */
     contain: strict;
 }
@@ -93,6 +94,8 @@ html {
 }
 
 body {
+    height: 100%;
+
     /* !important because compound overrides these font settings for body */
     font: var(--cpd-font-body-md-regular) !important;
     letter-spacing: var(--cpd-font-letter-spacing-body-md) !important;
@@ -203,14 +206,6 @@ a:where(:not([data-kind]):not(.mx_MessageTimestamp)):visited {
 input[type="text"].mx_textinput_icon,
 input[type="search"].mx_textinput_icon {
     padding-left: 36px;
-    background-repeat: no-repeat;
-    background-position: 10px center;
-}
-
-/* FIXME THEME - Tint by CSS rather than referencing a duplicate asset */
-input[type="text"].mx_textinput_icon.mx_textinput_search,
-input[type="search"].mx_textinput_icon.mx_textinput_search {
-    background-image: url("@vector-im/compound-design-tokens/icons/search.svg");
 }
 
 /* dont search UI as not all browsers support it, */
@@ -431,7 +426,9 @@ summary {
         }
 
         blockquote {
-            border-left: 2px solid $blockquote-bar-color;
+            border-inline-start: 2px solid $blockquote-bar-color;
+            /* github-markdown-css draws its bar on the left, which is the end side in right-to-left text */
+            border-inline-end: none;
             color: $secondary-content;
             border-radius: 2px;
             padding: 0 10px;

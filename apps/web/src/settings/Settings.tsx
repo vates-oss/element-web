@@ -35,6 +35,7 @@ import { Layout } from "./enums/Layout";
 import { TokenizerMode } from "./enums/TokenizerMode";
 import ReducedMotionController from "./controllers/ReducedMotionController";
 import IncompatibleController from "./controllers/IncompatibleController";
+import DesktopUnsupportedController from "./controllers/DesktopUnsupportedController";
 import { ImageSize } from "./enums/ImageSize";
 import { MetaSpace } from "../stores/spaces";
 import SdkConfig from "../SdkConfig";
@@ -223,10 +224,10 @@ export interface Settings {
     "feature_exclude_insecure_devices": IFeature;
     "feature_bridge_state": IFeature;
     "feature_jump_to_date": IFeature;
-    "feature_sliding_sync": IBaseSetting<boolean>;
     "feature_simplified_sliding_sync": IFeature;
     "feature_element_call_video_rooms": IFeature;
     "feature_element_call_react": IFeature;
+    "feature_element_call_document_pip": IFeature;
     "feature_matrixrtc_slots": IFeature;
     "feature_location_share_live": IFeature;
     "feature_render_reaction_images": IFeature;
@@ -236,7 +237,7 @@ export interface Settings {
     "feature_notifications": IFeature;
     "feature_user_status": IFeature;
     "feature_login_with_qr": IFeature;
-    "feature_msc4095_url_preview_bundle": IFeature;
+    "feature_multi_select_forward": IFeature;
     // These are in the feature namespace but aren't actually features
     "feature_hidebold": IBaseSetting<boolean>;
 
@@ -303,7 +304,6 @@ export interface Settings {
     "SpotlightSearch.showNsfwPublicRooms": IBaseSetting<boolean>;
     "room_directory_servers": IBaseSetting<string[]>;
     "integrationProvisioning": IBaseSetting<boolean>;
-    "allowedWidgets": IBaseSetting<{ [eventId: string]: boolean }>;
     "analyticsOptIn": IBaseSetting<boolean>;
     "pseudonymousAnalyticsOptIn": IBaseSetting<boolean | null>;
     "deviceClientInformationOptIn": IBaseSetting<boolean>;
@@ -347,7 +347,6 @@ export interface Settings {
     "Images.size": IBaseSetting<ImageSize>;
     "showChatEffects": IBaseSetting<boolean>;
     "Performance.addSendMessageTimingMetadata": IBaseSetting<boolean>;
-    "Widgets.pinned": IBaseSetting<{ [widgetId: string]: boolean }>;
     "Widgets.layout": IBaseSetting<ILayoutSettings | null>;
     "Spaces.allRoomsInHome": IBaseSetting<boolean>;
     "Spaces.enabledMetaSpaces": IBaseSetting<Partial<Record<MetaSpace, boolean>>>;
@@ -581,13 +580,6 @@ export const SETTINGS: Settings = {
             true,
         ),
     },
-    // legacy sliding sync flag: no longer works, will error for anyone who's still using it
-    "feature_sliding_sync": {
-        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG_PRIORITISED,
-        supportedLevelsAreOrdered: true,
-        shouldWarn: true,
-        default: false,
-    },
     "feature_simplified_sliding_sync": {
         isFeature: true,
         labsGroup: LabGroup.Developer,
@@ -618,6 +610,27 @@ export const SETTINGS: Settings = {
         controller: new ReloadOnChangeController(),
         default: false,
     },
+    "feature_element_call_document_pip": {
+        isFeature: true,
+        labsGroup: LabGroup.VoiceAndVideo,
+        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG_PRIORITISED,
+        supportedLevelsAreOrdered: true,
+        displayName: _td("labs|feature_element_call_document_pip"),
+        description: _td("labs|feature_element_call_document_pip_description"),
+        controller: [
+            // Element Desktop does not support Document Picture-in-Picture windows yet. Listed first so that
+            // its reason is the one shown there.
+            new DesktopUnsupportedController(),
+            // Only the React component can be moved into another window, so this is greyed out without it
+            new IncompatibleController(
+                "feature_element_call_react",
+                false,
+                false,
+                _td("labs|feature_element_call_document_pip_requires_react"),
+            ),
+        ],
+        default: false,
+    },
     "feature_matrixrtc_slots": {
         isFeature: true,
         labsGroup: LabGroup.VoiceAndVideo,
@@ -635,6 +648,14 @@ export const SETTINGS: Settings = {
         displayName: _td("labs|location_share_live"),
         description: _td("labs|location_share_live_description"),
         shouldWarn: true,
+        default: false,
+    },
+    "feature_multi_select_forward": {
+        isFeature: true,
+        labsGroup: LabGroup.Messaging,
+        displayName: _td("labs|multi_select_forward"),
+        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG_PRIORITISED,
+        supportedLevelsAreOrdered: true,
         default: false,
     },
     "feature_render_reaction_images": {
@@ -660,15 +681,6 @@ export const SETTINGS: Settings = {
         labsGroup: LabGroup.Ui,
         displayName: _td("labs|login_with_qr"),
         description: _td("labs|config_only"),
-        isFeature: true,
-        default: false,
-    },
-    "feature_msc4095_url_preview_bundle": {
-        labsGroup: LabGroup.Messaging,
-        displayName: _td("labs|url_preview_bundle"),
-        description: _td("labs|url_preview_bundle_description"),
-        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG_PRIORITISED,
-        supportedLevelsAreOrdered: true,
         isFeature: true,
         default: false,
     },
@@ -785,7 +797,7 @@ export const SETTINGS: Settings = {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG_PRIORITISED,
         supportedLevelsAreOrdered: true,
         controller: new IncompatibleController(
-            "feature_sliding_sync",
+            "feature_simplified_sliding_sync",
             false,
             true,
             _td("labs|feature_retention|disabled_sliding_sync"),
@@ -855,7 +867,7 @@ export const SETTINGS: Settings = {
             "userTimezonePublish",
             defaultWatchManager,
             [[UNSTABLE_MSC4133_EXTENDED_PROFILES], [STABLE_MSC4133_EXTENDED_PROFILES]],
-            undefined,
+            "v1.16",
             _td("labs|extended_profiles_msc_support"),
         ),
     },
@@ -1079,12 +1091,6 @@ export const SETTINGS: Settings = {
         supportedLevels: [SettingLevel.ACCOUNT],
         default: true,
     },
-    "allowedWidgets": {
-        supportedLevels: [SettingLevel.ROOM_ACCOUNT, SettingLevel.ROOM_DEVICE],
-        supportedLevelsAreOrdered: true,
-        default: {}, // none allowed
-        shouldExportToRageshake: false,
-    },
     // Legacy, kept around for transitionary purposes
     "analyticsOptIn": {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG,
@@ -1161,11 +1167,7 @@ export const SETTINGS: Settings = {
         supportedLevelsAreOrdered: true,
         displayName: _td("settings|inline_url_previews_encrypted_bundled_only"),
         default: true,
-        controller: new RequiresSettingsController([
-            UIFeature.URLPreviews,
-            "feature_msc4095_url_preview_bundle",
-            "urlPreviewsEnabled_e2ee",
-        ]),
+        controller: new RequiresSettingsController([UIFeature.URLPreviews, "urlPreviewsEnabled_e2ee"]),
     },
     "notificationsEnabled": {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
@@ -1205,6 +1207,7 @@ export const SETTINGS: Settings = {
         displayName: _td("settings|prompt_invite"),
         default: true,
     },
+    // Legacy, only read by WidgetPermissionStore to carry over choices remembered by older versions
     "widgetOpenIDPermissions": {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
         default: {
@@ -1268,7 +1271,7 @@ export const SETTINGS: Settings = {
     },
     "composerUrlPreviewCollapsed": {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
-        default: true,
+        default: false,
     },
     "RightPanel.phasesGlobal": {
         supportedLevels: [SettingLevel.DEVICE],
@@ -1317,13 +1320,6 @@ export const SETTINGS: Settings = {
     "Performance.addSendMessageTimingMetadata": {
         supportedLevels: [SettingLevel.CONFIG],
         default: false,
-    },
-    "Widgets.pinned": {
-        // deprecated
-        supportedLevels: LEVELS_ROOM_OR_ACCOUNT,
-        default: {},
-        // Sensitive information in widget ID
-        shouldExportToRageshake: false,
     },
     "Widgets.layout": {
         supportedLevels: LEVELS_ROOM_OR_ACCOUNT,

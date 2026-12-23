@@ -22,7 +22,6 @@
         "add": "Adăugați",
         "add_existing_room": "Adăugați o cameră existentă",
         "apply": "Aplicați",
-        "approve": "Aprobați",
         "ask_to_join": "Solicitați să vă alăturați",
         "back": "Înapoi",
         "call": "Apelați",
@@ -564,7 +563,6 @@
         "save": "Salvați",
         "saved": "S-a salvat",
         "saving": "Se salvează…",
-        "secure_backup": "Backup securizat",
         "select_all": "Selectați tot",
         "server": "Server",
         "settings": "Setări",
@@ -993,12 +991,6 @@
             "heading": "Una dintre următoarele poate fi compromisă:",
             "title": "Mesajele dvs. nu sunt securizate"
         },
-        "new_recovery_method_detected": {
-            "description_1": "Au fost detectate o nouă frază de securitate și o nouă cheie pentru mesaje securizate.",
-            "description_2": "Acest dispozitiv criptează istoricul utilizând noua metodă de recuperare.",
-            "title": "Nouă metodă de recuperare",
-            "warning": "Dacă nu ați setat noua metodă de recuperare, este posibil ca un atacator să încerce să vă acceseze contul. Schimbați parola contului și setați imediat o nouă metodă de recuperare în Setări."
-        },
         "pinned_identity_changed": "Identitatea digitală a lui %(displayName)s (<b>%(userId)s</b>) a fost resetată. <a>Aflați mai multe</a>",
         "pinned_identity_changed_no_displayname": "Identitatea digitală a lui <b>%(userId)s</b> a fost resetată. <a>Aflați mai multe</a>",
         "recovery_key_description": "Conversațiile dvs. au backup automat cu criptare end-to-end. Pentru a restabili acest backup și a vă păstra identitatea digitală atunci când pierdeți accesul la toate dispozitivele, veți avea nevoie de cheia de recuperare.",
@@ -1009,7 +1001,6 @@
             "warning": "Dacă nu ați eliminat metoda de recuperare, este posibil ca un atacator să încerce să vă acceseze contul. Schimbați-vă parola contului și configurați imediat o nouă metodă de recuperare în Setări."
         },
         "set_up_recovery": "Faceți un backup al conversațiilor",
-        "set_up_toast_title": "Configurați Backupul securizat",
         "turn_on_key_storage": "Activați backupul cheilor",
         "turn_on_key_storage_description": "Astfel veți putea să vizualizați istoricul conversațiilor pe orice dispozitiv nou și este necesar pentru backupul conversațiilor și al identității digitale.",
         "unable_to_setup_keys_error": "Nu se pot configura cheile",
@@ -1601,8 +1592,6 @@
         "sliding_sync_disabled_notice": "Conectați-vă din nou pentru a dezactiva",
         "sliding_sync_server_no_support": "Serverul dvs. nu este compatibil",
         "unrealiable_e2e": "Instabilă în camerele criptate",
-        "url_preview_bundle": "Pachet de previzualizare URL (MSC4095)",
-        "url_preview_bundle_description": "Trimiteți previzualizări ale adreselor URL împreună cu conținutul mesajului",
         "video_rooms": "Camere video",
         "video_rooms_a_new_way_to_chat": "O nouă modalitate de a conversa prin voce și video în %(brand)s.",
         "video_rooms_always_on_voip_channels": "Camerele video sunt canale VoIP mereu active, integrate într-o cameră din %(brand)s.",
@@ -1853,7 +1842,6 @@
     "powered_by_matrix": "Funcționează cu Matrix",
     "presence": {
         "away": "Absent(ă)",
-        "busy": "Ocupat(ă)",
         "idle": "Inactiv(ă)",
         "idle_for": "Inactiv(ă) de %(duration)s",
         "offline": "Offline",
@@ -1903,8 +1891,6 @@
         "count_of_successfully_restored_keys": "S-au restabilit cu succes %(sessionCount)s chei",
         "enter_key_description": "Accesați istoricul mesajelor securizate și configurați mesageria securizată introducând cheia de recuperare.",
         "enter_key_title": "Introduceți cheia de recuperare",
-        "incorrect_security_phrase_dialog": "Backupul nu a putut fi decriptat cu această frază de securitate: verificați dacă ați introdus fraza de securitate corectă.",
-        "incorrect_security_phrase_title": "Frază de securitate incorectă",
         "key_backup_warning": "<b>Avertisment</b>: ar trebui să configurați backupul cheii numai de pe un computer de încredere.",
         "key_fetch_in_progress": "Se preiau cheile de pe server…",
         "key_forgotten_text": "Dacă ați uitat cheia de recuperare, puteți <button>configura noi opțiuni de recuperare</button>",
@@ -1914,8 +1900,6 @@
         "load_error_content": "Nu se poate încărca starea copiei de rezervă",
         "load_keys_progress": "%(completed)s din %(total)s chei restabilite",
         "no_backup_error": "Nu s-a găsit niciun backup!",
-        "recovery_key_mismatch_description": "Backupul nu a putut fi decriptat cu această cheie de recuperare: verificați dacă ați introdus cheia de recuperare corectă.",
-        "recovery_key_mismatch_title": "Cheia de recuperare nu corespunde",
         "restore_failed_error": "Nu se poate restabili backupul"
     },
     "right_panel": {
@@ -2552,7 +2536,6 @@
                 "breadcrumb_description": "Dacă nu aveți acces la alte dispozitive verificate și nu aveți cheia de recuperare, va trebui să vă resetați identitatea digitală pentru a continua să utilizați aplicația.",
                 "breadcrumb_description_no_verification_method": "Nu aveți acces la alte dispozitive verificate sau la o cheie de recuperare, așa că va trebui să vă resetați identitatea digitală pentru a continua să utilizați aplicația. ",
                 "breadcrumb_first_description": "Detaliile contului, contactele, preferințele și lista de conversații vor fi păstrate",
-                "breadcrumb_first_description_no_encrypted_devices": "Se pare că nu aveți încă nicio conversație. Dacă totul este corect, puteți continua în siguranță cu resetarea identității digitale",
                 "breadcrumb_fourth_description": "Orice dispozitive la care sunteți conectat(ă) vor trebui reconfirmate.",
                 "breadcrumb_page": "Resetați criptarea",
                 "breadcrumb_second_description": "Veți pierde orice istoric de mesaje care este stocat doar pe server",
@@ -2717,34 +2700,6 @@
             "default_label": "Permiteți utilizatorilor să vă invite în camere"
         },
         "jump_to_bottom_on_send": "Mergeți la sfârșitul cronologiei când trimiteți un mesaj",
-        "key_backup": {
-            "setup_secure_backup": {
-                "backup_setup_success_description": "Se face backup cheilor dvs. de pe acest dispozitiv.",
-                "backup_setup_success_title": "Backup securizat realizat cu succes",
-                "cancel_warning": "Dacă anulați acum, puteți pierde mesajele și datele criptate în cazul în care vă pierdeți accesul la datele de autentificare.",
-                "confirm_security_phrase": "Confirmați fraza de securitate",
-                "description": "Protejați-vă împotriva pierderii accesului la mesajele și datele criptate făcând backup cheilor de criptare pe serverul dvs.",
-                "download_or_copy": "%(downloadButton)s sau %(copyButton)s",
-                "enter_phrase_description": "Introduceți o frază de securitate pe care numai dvs. o cunoașteți, deoarece aceasta este utilizată pentru a vă proteja datele. Pentru siguranță, nu ar trebui să reutilizați parola contului dvs.",
-                "enter_phrase_title": "Introduceți o frază de securitate",
-                "enter_phrase_to_confirm": "Introduceți fraza de securitate a doua oară pentru a o confirma.",
-                "generate_security_key_description": "Vom genera o cheie de recuperare pe care o puteți păstra într-un loc sigur, cum ar fi un manager de parole sau un seif.",
-                "generate_security_key_title": "Generați o cheie de recuperare",
-                "pass_phrase_match_failed": "Nu se potrivește.",
-                "pass_phrase_match_success": "Se potrivește!",
-                "phrase_strong_enough": "Excelent! Această frază de securitate pare suficient de puternică.",
-                "secret_storage_query_failure": "Nu se poate verifica starea backupului cheilor",
-                "security_key_safety_reminder": "Păstrați cheia de recuperare într-un loc sigur, cum ar fi un manager de parole sau un seif, deoarece aceasta este utilizată pentru a vă proteja datele criptate.",
-                "set_phrase_again": "Reveniți pentru a o seta din nou.",
-                "settings_reminder": "De asemenea, puteți configura Backupul securizat și gestiona cheile din Setări.",
-                "title_confirm_phrase": "Confirmare frază de securitate",
-                "title_save_key": "Salvați cheia de recuperare",
-                "title_set_phrase": "Setați o frază de securitate",
-                "unable_to_setup": "Nu s-a putut configura backupul cheilor",
-                "use_different_passphrase": "Doriți să folosiți altă frază de acces?",
-                "use_phrase_only_you_know": "Utilizați o frază secretă pe care numai dumneavoastră o cunoașteți și, opțional, salvați o cheie de recuperare pe care să o utilizați pentru backup."
-            }
-        },
         "key_export_import": {
             "confirm_passphrase": "Confirmați fraza de acces",
             "enter_passphrase": "Introduceți fraza de acces",
@@ -2873,8 +2828,6 @@
             "bulk_options_accept_all_invites": "Acceptați toate invitațiile %(invitedRooms)s",
             "bulk_options_reject_all_invites": "Respingeți toate invitațiile %(invitedRooms)s",
             "bulk_options_section": "Opțiuni în bloc",
-            "dehydrated_device_description": "Funcția „Dispozitiv offline” vă permite să primiți mesaje criptate chiar și atunci când nu sunteți conectat la niciun dispozitiv",
-            "dehydrated_device_enabled": "Dispozitiv offline activat",
             "dialog_title": "<strong>Setări:</strong> Securitate și confidențialitate",
             "e2ee_default_disabled_warning": "Furnizorul contului dvs. a dezactivat criptarea end-to-end în mod implicit în camerele private și în mesajele directe.",
             "enable_message_search": "Activați căutarea mesajelor în camerele criptate",
@@ -3196,7 +3149,6 @@
         "view": "Vizualizează camera cu adresa specificată",
         "whois": "Afișează informații despre un utilizator"
     },
-    "sliding_sync_legacy_no_longer_supported": "Sincronizarea glisantă veche nu mai este acceptată. Autentificați-vă din nou pentru a activa noul indicator de sincronizare glisantă.",
     "space": {
         "add_existing_room_space": {
             "create": "Doriți să adăugați o cameră nouă?",
@@ -4153,9 +4105,6 @@
     "widget": {
         "added_by": "Widget adăugat de",
         "capabilities_dialog": {
-            "content_starting_text": "Acest widget dorește să:",
-            "decline_all_permission": "Refuzați toate",
-            "remember_Selection": "Rețineți selecția pentru acest widget",
             "title": "Aprobați permisiunile widgetului"
         },
         "capability": {
@@ -4180,8 +4129,6 @@
             "see_avatar_change_this_room": "Vede când se schimbă avatarul în această cameră",
             "see_event_type_sent_active_room": "Vede <b>%(eventType)s</b> evenimente postate în camera dvs. activă",
             "see_event_type_sent_this_room": "Vede <b>%(eventType)s</b> evenimente postate în această cameră",
-            "see_images_sent_active_room": "Vede imaginile postate în camera dvs. activă",
-            "see_images_sent_this_room": "Vede imaginile postate în această cameră",
             "see_messages_sent_active_room": "Vede mesajele postate în camera dvs. activă",
             "see_messages_sent_this_room": "Vede mesajele postate în această cameră",
             "see_msgtype_sent_active_room": "Vede <b>%(msgtype)s</b> mesaje postate în camera dvs. activă",
@@ -4190,24 +4137,16 @@
             "see_name_change_this_room": "Vede când se schimbă numele acestei camere",
             "see_sent_emotes_active_room": "Vede emoticoanele postate în camera dvs. activă",
             "see_sent_emotes_this_room": "Vede emoticoanele postate în această cameră",
-            "see_sent_files_active_room": "Vede fișierele generale postate în camera dvs. activă",
-            "see_sent_files_this_room": "Vede fișierele generale postate în această cameră",
             "see_sticker_posted_active_room": "Vede când cineva postează un sticker în camera dvs. activă",
             "see_sticker_posted_this_room": "Vede când este postat un sticker în această cameră",
             "see_text_messages_sent_active_room": "Vede mesajele text postate în camera dvs. activă",
             "see_text_messages_sent_this_room": "Vede mesaje text postate în această cameră",
             "see_topic_change_active_room": "Vede când se schimbă subiectul în camera activă",
             "see_topic_change_this_room": "Vede când se schimbă subiectul în această cameră",
-            "see_videos_sent_active_room": "Vede videoclipurile postate în camera dvs. activă",
-            "see_videos_sent_this_room": "Vede videoclipurile postate în această cameră",
             "send_emotes_active_room": "Trimite emoticoane în numele dvs. în camera dvs. activă",
             "send_emotes_this_room": "Trimite emoticoane în numele dvs. în această cameră",
             "send_event_type_active_room": "Trimite <b>%(eventType)s</b> evenimente în numele dvs. în camera dvs. activă",
             "send_event_type_this_room": "Trimite <b>%(eventType)s evenimente </b> în numele dvs. în această cameră",
-            "send_files_active_room": "Trimite fișiere generale în numele dvs. în camera dvs. activă",
-            "send_files_this_room": "Trimite fișiere generale în numele dvs. în această cameră",
-            "send_images_active_room": "Trimite imagini în numele dvs. în camera dvs. activă",
-            "send_images_this_room": "Trimite imagini în numele dvs. în această cameră",
             "send_messages_active_room": "Trimite mesaje în numele dvs. în camera dvs. activă",
             "send_messages_this_room": "Trimite mesaje în numele dvs. în această cameră",
             "send_msgtype_active_room": "Trimite <b>%(msgtype)s</b> mesaje în numele dvs. în camera dvs. activă",
@@ -4218,8 +4157,6 @@
             "send_stickers_this_room_as_you": "Trimite stickere în numele dvs. în această cameră",
             "send_text_messages_active_room": "Trimite mesaje text în numele dvs. în camera dvs. activă",
             "send_text_messages_this_room": "Trimite mesaje text în numele dvs. în această cameră",
-            "send_videos_active_room": "Trimite videoclipuri în numele dvs. în camera dvs. activă",
-            "send_videos_this_room": "Trimite videoclipuri în numele dvs. în această cameră",
             "specific_room": "Cele de mai sus, dar și în <Room />",
             "switch_room": "Schimbă camera pe care o vizualizați",
             "switch_room_message_user": "Schimbă camera, mesajul sau utilizatorul pe care îl vizualizați"
