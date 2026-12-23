@@ -135,11 +135,7 @@ interface GenericPlaceholderProps {
 /**
  * A generic placeholder for the room list
  */
-export function GenericPlaceholder({
-    title,
-    description,
-    children,
-}: PropsWithChildren<GenericPlaceholderProps>): JSX.Element {
+function GenericPlaceholder({ title, description, children }: PropsWithChildren<GenericPlaceholderProps>): JSX.Element {
     return (
         <Flex
             data-testid="empty-room-list"

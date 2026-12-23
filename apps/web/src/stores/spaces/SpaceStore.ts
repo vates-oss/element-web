@@ -64,17 +64,7 @@ import { ModuleApi } from "../../modules/Api.ts";
 
 const ACTIVE_SPACE_LS_KEY = "mx_active_space";
 
-const metaSpaceOrder: MetaSpace[] = [MetaSpace.Home, MetaSpace.Activity, MetaSpace.Orphans, MetaSpace.VideoRooms];
-
-/**
- * The enabled meta spaces, in order. The activity meta space follows its labs flag rather than the sidebar setting.
- */
-const getEnabledMetaSpaces = (): MetaSpace[] => {
-    const enabled = SettingsStore.getValue("Spaces.enabledMetaSpaces");
-    return metaSpaceOrder.filter((k) =>
-        k === MetaSpace.Activity ? SettingsStore.getValue("feature_notifications") : enabled[k],
-    );
-};
+const metaSpaceOrder: MetaSpace[] = [MetaSpace.Home, MetaSpace.Orphans, MetaSpace.VideoRooms];
 
 const MAX_SUGGESTED_ROOMS = 20;
 
@@ -154,7 +144,6 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
 
         SettingsStore.monitorSetting("Spaces.allRoomsInHome", null);
         SettingsStore.monitorSetting("Spaces.enabledMetaSpaces", null);
-        SettingsStore.monitorSetting("feature_notifications", null);
         SettingsStore.monitorSetting("Spaces.showPeopleInSpace", null);
     }
 
@@ -437,10 +426,6 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
     public isRoomInSpace(space: SpaceKey, roomId: string, includeDescendantSpaces = true): boolean {
         if (space === MetaSpace.Home && this.allRoomsInHome) {
             return true;
-        }
-        if (space === MetaSpace.Activity) {
-            // Rooms are opened from the activity list: don't switch away from it
-            return this.enabledMetaSpaces.includes(MetaSpace.Activity);
         }
         if (space === MetaSpace.VideoRooms) {
             return !!this.matrixClient?.getRoom(roomId)?.isCallRoom();
@@ -1116,7 +1101,8 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
         this.matrixClient.on(ClientEvent.AccountData, this.onAccountData);
 
         const oldMetaSpaces = this._enabledMetaSpaces;
-        this._enabledMetaSpaces = getEnabledMetaSpaces();
+        const enabledMetaSpaces = SettingsStore.getValue("Spaces.enabledMetaSpaces");
+        this._enabledMetaSpaces = metaSpaceOrder.filter((k) => enabledMetaSpaces[k]);
 
         this._allRoomsInHome = SettingsStore.getValue("Spaces.allRoomsInHome");
         this.sendUserProperties();
@@ -1133,9 +1119,7 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
         const valid =
             lastSpaceId &&
             (ModuleApi.instance.extras.spacePanelItems.has(lastSpaceId) ||
-                (!isMetaSpace(lastSpaceId)
-                    ? this.matrixClient.getRoom(lastSpaceId)
-                    : this._enabledMetaSpaces.includes(lastSpaceId)));
+                (!isMetaSpace(lastSpaceId) ? this.matrixClient.getRoom(lastSpaceId) : enabledMetaSpaces[lastSpaceId]));
         if (valid) {
             // don't context switch here as it may break permalinks
             this.setActiveSpace(lastSpaceId, false);
@@ -1231,20 +1215,16 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
                         break;
                     }
 
-                    case "Spaces.enabledMetaSpaces":
-                    case "feature_notifications": {
-                        const enabledMetaSpaces = getEnabledMetaSpaces();
+                    case "Spaces.enabledMetaSpaces": {
+                        const newValue = SettingsStore.getValue("Spaces.enabledMetaSpaces");
+                        const enabledMetaSpaces = metaSpaceOrder.filter((k) => newValue[k]);
                         if (arrayHasDiff(this._enabledMetaSpaces, enabledMetaSpaces)) {
                             const hadHomeEnabled = this.enabledMetaSpaces.some((s) => s === MetaSpace.Home);
                             this._enabledMetaSpaces = enabledMetaSpaces;
                             const hasHomeEnabled = this.enabledMetaSpaces.some((s) => s === MetaSpace.Home);
 
                             // if a metaspace currently being viewed was removed, go to another one
-                            if (isMetaSpace(this.activeSpace) && !enabledMetaSpaces.includes(this.activeSpace)) {
-                                // The activity meta space contains no room, so it must be left explicitly
-                                if (this.activeSpace === MetaSpace.Activity) {
-                                    this.goToFirstSpace();
-                                }
+                            if (isMetaSpace(this.activeSpace) && !newValue[this.activeSpace]) {
                                 this.switchSpaceIfNeeded();
                             }
                             const visibleRooms = this.matrixClient.getVisibleRooms();
