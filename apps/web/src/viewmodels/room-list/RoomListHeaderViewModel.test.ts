@@ -152,7 +152,11 @@ describe("RoomListHeaderViewModel", () => {
 
         it("should flag the activity view when the activity meta space is active", () => {
             vi.spyOn(sdkContext.spaceStore, "activeSpace", "get").mockReturnValue(MetaSpace.Home);
-            vm = new RoomListHeaderViewModel({ matrixClient, spaceStore: sdkContext.spaceStore });
+            vm = new RoomListHeaderViewModel({
+                matrixClient,
+                spaceStore: sdkContext.spaceStore,
+                roomListStore: sdkContext.roomListStore,
+            });
             expect(vm.getSnapshot().isActivityViewActive).toBe(false);
 
             vi.spyOn(sdkContext.spaceStore, "activeSpace", "get").mockReturnValue(MetaSpace.Activity);
