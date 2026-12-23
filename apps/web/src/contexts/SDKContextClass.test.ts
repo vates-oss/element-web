@@ -8,12 +8,13 @@ Please see LICENSE files in the repository root for full details.
 
 // @vitest-environment happy-dom
 
-import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 import { createTestClient, TestSDKContext } from "test-utils";
 
 import { SDKContextClass } from "./SDKContextClass";
 import { UserProfilesStore } from "../stores/UserProfilesStore";
+import { ActivityIndex } from "../viewmodels/activity/ActivityIndex";
 
 describe("SDKContextClass", () => {
     let sdkContext: TestSDKContext;
@@ -65,6 +66,17 @@ describe("SDKContextClass", () => {
             sdkContext.onLoggedOut();
             sdkContext._client = client;
             expect(sdkContext.userProfilesStore).not.toBe(store);
+        });
+
+        it("activityIndex should be created once, and disposed on logout", () => {
+            const index = sdkContext.activityIndex;
+            expect(index).toBeInstanceOf(ActivityIndex);
+            expect(sdkContext.activityIndex).toBe(index);
+            const dispose = vi.spyOn(index, "dispose");
+            sdkContext.onLoggedOut();
+            expect(dispose).toHaveBeenCalled();
+            sdkContext._client = client;
+            expect(sdkContext.activityIndex).not.toBe(index);
         });
     });
 });

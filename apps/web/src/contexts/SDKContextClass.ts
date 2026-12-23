@@ -33,6 +33,7 @@ import SettingController from "../settings/controllers/SettingController.ts";
 import { CallStore } from "../stores/CallStore";
 import { LatestRtcNotificationEventStore } from "../stores/LatestRtcNotificationEventStore";
 import { DocumentPipStore } from "../stores/DocumentPipStore";
+import { ActivityIndex } from "../viewmodels/activity/ActivityIndex";
 import RoomListStoreV3 from "../stores/room-list-v3/RoomListStoreV3.ts";
 import { RoomScrollStateStore } from "../stores/RoomScrollStateStore";
 
@@ -80,6 +81,7 @@ export class SDKContextClass {
     protected _LegacyCallHandler?: LegacyCallHandler;
     protected _TypingStore?: TypingStore;
     protected _UserProfilesStore?: UserProfilesStore;
+    protected _ActivityIndex?: ActivityIndex;
     protected _ResizeNotifier?: ResizeNotifier;
     protected _MultiRoomViewStore?: MultiRoomViewStore;
     protected _RoomListStore?: RoomListStoreV3;
@@ -198,6 +200,15 @@ export class SDKContextClass {
         return this._UserProfilesStore;
     }
 
+    /** Created on first use: it crawls the rooms' history, so only once the activity list is shown */
+    public get activityIndex(): ActivityIndex {
+        if (!this.client) {
+            throw new Error("Unable to create ActivityIndex without a client");
+        }
+        this._ActivityIndex ??= new ActivityIndex(this.client);
+        return this._ActivityIndex;
+    }
+
     // This is getting increasingly tenuous to have here but we still have class components so it's
     // awkward to consume multiple contexts in them. This should be replaced with ResizeObservers
     // anyway really.
@@ -255,6 +266,8 @@ export class SDKContextClass {
 
     public onLoggedOut(): void {
         this._UserProfilesStore = undefined;
+        this._ActivityIndex?.dispose();
+        this._ActivityIndex = undefined;
         // Scroll positions refer to the logged out account's rooms
         this._RoomScrollStateStore = undefined;
         this._client = undefined;
