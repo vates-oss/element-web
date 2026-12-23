@@ -201,6 +201,7 @@
             "empty_description": "You have no activity.",
             "empty_heading": "You're all caught up",
             "filters": {
+                "direct": "Direct messages",
                 "reactions": "Reactions",
                 "replies": "Replies",
                 "threads": "Threads"

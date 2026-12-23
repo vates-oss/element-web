@@ -36,7 +36,6 @@ import { MessagePreviewStore } from "../../stores/message-preview/MessagePreview
 import { getSenderName } from "../../stores/message-preview/previews/utils";
 import { formatRelativeTime } from "../../DateUtils";
 import SettingsStore from "../../settings/SettingsStore";
-import DMRoomMap from "../../utils/DMRoomMap";
 import { type ClassifiedActivity, classifyActivity, getReactionTarget, matchesFilter } from "./classifyActivity";
 
 const PAGE_SIZE = 20;
@@ -152,7 +151,7 @@ export class ActivityListViewModel
             id: group[group.length - 1].event.getId()!,
             roomId,
             roomName: this.props.client.getRoom(roomId)?.name ?? roomId,
-            isDirect: Boolean(DMRoomMap.shared().getUserIdForRoomId(roomId)),
+            isDirect: newest.isDirect,
             senderId: newest.event.getSender()!,
             senderName: getSenderName(newest.event),
             kind: newest.kind,

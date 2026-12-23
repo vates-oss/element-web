@@ -35,7 +35,7 @@ export type ActivityTabId = "all" | "unread";
  * The filters of the activity list, by kind. Without an active filter, every kind is shown. A filter applies within
  * the active tab, e.g. the unread thread messages.
  */
-export type ActivityFilterId = "mentions" | "threads" | "replies" | "reactions";
+export type ActivityFilterId = "mentions" | "direct" | "threads" | "replies" | "reactions";
 
 /**
  * A row of the activity list: an event, or consecutive events of the same kind from one sender in a room.
@@ -103,12 +103,14 @@ export interface ActivityListViewProps {
     onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
 }
 
-const FILTER_IDS: ActivityFilterId[] = ["mentions", "threads", "replies", "reactions"];
+const FILTER_IDS: ActivityFilterId[] = ["mentions", "direct", "threads", "replies", "reactions"];
 
 const filterLabel = (filterId: ActivityFilterId): string => {
     switch (filterId) {
         case "mentions":
             return _t("room_list|filters|mentions");
+        case "direct":
+            return _t("room_list|activity_view|filters|direct");
         case "threads":
             return _t("room_list|activity_view|filters|threads");
         case "replies":

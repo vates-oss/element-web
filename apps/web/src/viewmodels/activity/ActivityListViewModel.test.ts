@@ -221,23 +221,28 @@ describe("ActivityListViewModel", () => {
         addNotification("$3", { threadRoot: "$root" });
         addNotification("$4", { replyTo: "$1", user: "@dave:server" });
         addReaction("$5", "$1");
+        addNotification("$6", { room: "!dm:server" });
+        mkMessage("$7", { user: ME, room: "!dm:server" });
+        addReaction("$8", "$7", { room: "!dm:server" });
         read.add("$2");
 
         const ids = (): string[] => vm.getSnapshot().items.map((i) => i.id);
         vm.onToggleFilter("mentions");
         expect(ids()).toEqual(["$2"]);
+        vm.onToggleFilter("direct");
+        expect(ids()).toEqual(["$6"]);
         vm.onToggleFilter("threads");
         expect(ids()).toEqual(["$3"]);
         vm.onToggleFilter("replies");
         expect(ids()).toEqual(["$4"]);
         vm.onToggleFilter("reactions");
-        expect(ids()).toEqual(["$5"]);
+        expect(ids()).toEqual(["$8", "$5"]);
         expect(vm.getSnapshot().activeFilterId).toBe("reactions");
 
         // Clicking the active filter again clears it
         vm.onToggleFilter("reactions");
         expect(vm.getSnapshot().activeFilterId).toBeUndefined();
-        expect(ids()).toHaveLength(4);
+        expect(ids()).toHaveLength(6);
     });
 
     it("shows only unread activity in the unread tab, combined with the filter", () => {

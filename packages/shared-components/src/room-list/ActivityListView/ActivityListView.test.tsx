@@ -49,6 +49,7 @@ describe("ActivityListView", () => {
         expect(screen.getByRole("tab", { name: "Unread" })).toHaveAttribute("aria-selected", "true");
         const filters = screen.getByRole("listbox", { name: "Activity filters" });
         expect(within(filters).getByRole("option", { name: "Threads" })).toHaveAttribute("aria-selected", "true");
+        expect(within(filters).getByRole("option", { name: "Direct messages" })).toBeInTheDocument();
         // Read state is a tab, not a filter
         expect(within(filters).queryByRole("option", { name: "Unread" })).toBeNull();
         within(filters).getByRole("option", { name: "Reactions" }).click();

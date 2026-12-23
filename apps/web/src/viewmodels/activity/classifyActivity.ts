@@ -8,6 +8,8 @@
 import { EventType, type MatrixClient, type MatrixEvent, RelationType } from "matrix-js-sdk/src/matrix";
 import { type ActivityFilterId, type ActivityKind, type ActivityTabId } from "@element-hq/web-shared-components";
 
+import DMRoomMap from "../../utils/DMRoomMap";
+
 /**
  * An activity, a notification or a reaction to one of the user's messages, and what it is about.
  */
@@ -24,6 +26,8 @@ export interface ClassifiedActivity {
     isMention: boolean;
     /** A message in a thread, other than its root */
     isThread: boolean;
+    /** In a direct message room */
+    isDirect: boolean;
     /** After the user's read receipt */
     isUnread: boolean;
     /** For reactions, the message reacted to */
@@ -65,6 +69,7 @@ export function classifyActivity(client: MatrixClient, event: MatrixEvent): Clas
     const isReply = !isReaction && isReplyToUser(client, event);
     const isMention = !isReaction && Boolean(client.getPushActionsForEvent(event)?.tweaks.highlight);
     const isThread = Boolean(event.threadRootId && event.threadRootId !== event.getId());
+    const isDirect = Boolean(DMRoomMap.shared().getUserIdForRoomId(event.getRoomId()!));
     const room = client.getRoom(event.getRoomId());
     const isUnread = Boolean(room && !room.hasUserReadEvent(client.getSafeUserId(), event.getId()!));
 
@@ -74,7 +79,7 @@ export function classifyActivity(client: MatrixClient, event: MatrixEvent): Clas
     else if (isMention) kind = "mention";
     else if (isThread) kind = "thread";
 
-    return { event, kind, isReaction, isReply, isMention, isThread, isUnread, target };
+    return { event, kind, isReaction, isReply, isMention, isThread, isDirect, isUnread, target };
 }
 
 /**
@@ -91,6 +96,9 @@ export function matchesFilter(
             return true;
         case "mentions":
             return notification.isMention;
+        case "direct":
+            // Messages from the other person, not their reactions to the user's messages
+            return notification.isDirect && !notification.isReaction;
         case "threads":
             return notification.isThread;
         case "replies":

@@ -189,6 +189,9 @@
             "voice_call": "Ouvrir le salon %(roomName)s, appel vocal en cours."
         },
         "activity_view": {
+            "filters": {
+                "direct": "Messages directs"
+            },
             "tabs": {
                 "all": "Tous",
                 "unread": "Non lus"
