@@ -232,14 +232,36 @@ describe("ActivityListViewModel", () => {
         expect(ids()).toEqual(["$4"]);
         vm.onToggleFilter("reactions");
         expect(ids()).toEqual(["$5"]);
-        vm.onToggleFilter("unread");
-        expect(ids()).toEqual(["$5", "$4", "$3"]);
-        expect(vm.getSnapshot().activeFilterId).toBe("unread");
+        expect(vm.getSnapshot().activeFilterId).toBe("reactions");
 
         // Clicking the active filter again clears it
-        vm.onToggleFilter("unread");
+        vm.onToggleFilter("reactions");
         expect(vm.getSnapshot().activeFilterId).toBeUndefined();
         expect(ids()).toHaveLength(4);
+    });
+
+    it("shows only unread activity in the unread tab, combined with the filter", () => {
+        addNotification("$1", { highlight: true });
+        addNotification("$2", { threadRoot: "$root", user: "@bob:server" });
+        addNotification("$3", { threadRoot: "$root", user: "@dave:server" });
+        read.add("$1");
+        read.add("$2");
+        client.emit(RoomEvent.Receipt, {} as MatrixEvent, fakeRoom("!room:server"));
+
+        const ids = (): string[] => vm.getSnapshot().items.map((i) => i.id);
+        expect(vm.getSnapshot().activeTabId).toBe("all");
+        vm.onSelectTab("unread");
+        expect(vm.getSnapshot().activeTabId).toBe("unread");
+        expect(ids()).toEqual(["$3"]);
+
+        // The unread thread messages
+        vm.onToggleFilter("threads");
+        expect(ids()).toEqual(["$3"]);
+        vm.onToggleFilter("mentions");
+        expect(ids()).toEqual([]);
+
+        vm.onSelectTab("all");
+        expect(ids()).toEqual(["$1"]);
     });
 
     it("groups consecutive notifications of the same kind from the same sender in the same room", () => {

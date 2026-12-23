@@ -12,7 +12,7 @@ import React from "react";
 
 import * as stories from "./ActivityListView.stories";
 
-const { Default, Filtered, Empty } = composeStories(stories);
+const { Default, UnreadThreads, Empty } = composeStories(stories);
 
 describe("ActivityListView", () => {
     it("calls onItemClick with the id of the notification", async () => {
@@ -36,12 +36,23 @@ describe("ActivityListView", () => {
         expect(message.textContent).not.toMatch(/ in Erin/);
     });
 
-    it("toggles a filter", () => {
-        render(<Filtered />);
+    it("selects a tab", () => {
+        render(<Default />);
+        const tabs = screen.getByRole("tablist", { name: "Read status" });
+        expect(within(tabs).getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
+        within(tabs).getByRole("tab", { name: "Unread" }).click();
+        expect(Default.args?.onSelectTab).toHaveBeenCalledWith("unread");
+    });
+
+    it("toggles a filter within the active tab", () => {
+        render(<UnreadThreads />);
+        expect(screen.getByRole("tab", { name: "Unread" })).toHaveAttribute("aria-selected", "true");
         const filters = screen.getByRole("listbox", { name: "Activity filters" });
-        expect(within(filters).getByRole("option", { name: "Mentions" })).toHaveAttribute("aria-selected", "true");
+        expect(within(filters).getByRole("option", { name: "Threads" })).toHaveAttribute("aria-selected", "true");
+        // Read state is a tab, not a filter
+        expect(within(filters).queryByRole("option", { name: "Unread" })).toBeNull();
         within(filters).getByRole("option", { name: "Reactions" }).click();
-        expect(Filtered.args?.onToggleFilter).toHaveBeenCalledWith("reactions");
+        expect(UnreadThreads.args?.onToggleFilter).toHaveBeenCalledWith("reactions");
     });
 
     it("renders the empty state", () => {

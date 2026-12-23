@@ -207,6 +207,11 @@
             },
             "filters_label": "Activity filters",
             "list_title": "Activity list",
+            "tabs": {
+                "all": "All",
+                "unread": "Unread"
+            },
+            "tabs_label": "Read status",
             "title": {
                 "mention": {
                     "one": "%(sender)s mentioned you in %(room)s",

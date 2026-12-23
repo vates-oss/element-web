@@ -38,10 +38,11 @@ const renderAvatar = (item: ActivityListItem): JSX.Element => (
 const ActivityListViewWrapperImpl = ({
     onItemClick,
     loadMore,
+    onSelectTab,
     onToggleFilter,
     ...rest
 }: ActivityListProps): JSX.Element => {
-    const vm = useMockedViewModel(rest, { onItemClick, loadMore, onToggleFilter });
+    const vm = useMockedViewModel(rest, { onItemClick, loadMore, onSelectTab, onToggleFilter });
     return (
         <div style={{ height: "400px", width: "320px", display: "flex" }}>
             <ActivityListView vm={vm} renderAvatar={renderAvatar} />
@@ -56,6 +57,7 @@ const meta = {
     tags: ["autodocs"],
     args: {
         isLoading: false,
+        activeTabId: "all",
         items: [
             {
                 id: "$1",
@@ -126,6 +128,7 @@ const meta = {
         ],
         onItemClick: fn(),
         loadMore: fn(),
+        onSelectTab: fn(),
         onToggleFilter: fn(),
     },
 } satisfies Meta<typeof ActivityListViewWrapper>;
@@ -135,8 +138,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const Filtered: Story = {
-    args: (() => ({ activeFilterId: "mentions" as const, items: meta.args.items.slice(0, 1) }))(),
+/** The unread thread messages */
+export const UnreadThreads: Story = {
+    args: (() => ({
+        activeTabId: "unread" as const,
+        activeFilterId: "threads" as const,
+        items: meta.args.items.slice(1, 2),
+    }))(),
 };
 
 export const Empty: Story = {

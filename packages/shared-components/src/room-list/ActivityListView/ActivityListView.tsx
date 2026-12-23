@@ -5,8 +5,8 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-import React, { type JSX, type ReactNode, useCallback, useEffect, useRef } from "react";
-import { ChatFilter, Text } from "@vector-im/compound-web";
+import React, { type JSX, type ReactNode, useCallback, useEffect, useId, useRef } from "react";
+import { ChatFilter, NavBar, NavItem, Text } from "@vector-im/compound-web";
 import { MentionIcon, ReplyIcon, ThreadsSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
 
@@ -27,9 +27,15 @@ import styles from "./ActivityListView.module.css";
 export type ActivityKind = "reaction" | "mention" | "reply" | "thread" | "message";
 
 /**
- * The filters of the activity list. Without an active filter, every notification is shown.
+ * The tabs of the activity list: every activity, or only the unread ones.
  */
-export type ActivityFilterId = "unread" | "mentions" | "threads" | "replies" | "reactions";
+export type ActivityTabId = "all" | "unread";
+
+/**
+ * The filters of the activity list, by kind. Without an active filter, every kind is shown. A filter applies within
+ * the active tab, e.g. the unread thread messages.
+ */
+export type ActivityFilterId = "mentions" | "threads" | "replies" | "reactions";
 
 /**
  * A row of the activity list: an event, or consecutive events of the same kind from one sender in a room.
@@ -62,10 +68,12 @@ export interface ActivityListItem {
 }
 
 export interface ActivityListViewSnapshot {
-    /** Notifications matching the active filter, newest first */
+    /** Notifications matching the active tab and filter, newest first */
     items: ActivityListItem[];
     /** Whether notifications are being fetched from the server */
     isLoading: boolean;
+    /** The active tab */
+    activeTabId: ActivityTabId;
     /** The active filter, if any */
     activeFilterId?: ActivityFilterId;
 }
@@ -75,6 +83,8 @@ export interface ActivityListViewActions {
     onItemClick: (id: string) => void;
     /** Called when the end of the list is reached, to fetch older notifications */
     loadMore: () => void;
+    /** Called when a tab is clicked */
+    onSelectTab: (tabId: ActivityTabId) => void;
     /** Called when a filter is clicked: selects it, or clears it if it was already selected */
     onToggleFilter: (filterId: ActivityFilterId) => void;
 }
@@ -93,12 +103,10 @@ export interface ActivityListViewProps {
     onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
 }
 
-const FILTER_IDS: ActivityFilterId[] = ["unread", "mentions", "threads", "replies", "reactions"];
+const FILTER_IDS: ActivityFilterId[] = ["mentions", "threads", "replies", "reactions"];
 
 const filterLabel = (filterId: ActivityFilterId): string => {
     switch (filterId) {
-        case "unread":
-            return _t("room_list|filters|unread");
         case "mentions":
             return _t("room_list|filters|mentions");
         case "threads":
@@ -164,7 +172,8 @@ const isItemFocusable = (): boolean => true;
  * An activity inbox: notifications, newest first, which can be filtered by kind or by read state.
  */
 export function ActivityListView({ vm, renderAvatar, onKeyDown }: ActivityListViewProps): JSX.Element {
-    const { items, isLoading, activeFilterId } = useViewModel(vm);
+    const { items, isLoading, activeTabId, activeFilterId } = useViewModel(vm);
+    const panelId = useId();
 
     const getItemComponent = useCallback(
         (
@@ -219,6 +228,18 @@ export function ActivityListView({ vm, renderAvatar, onKeyDown }: ActivityListVi
 
     return (
         <Flex direction="column" align="stretch" className={styles.root}>
+            <NavBar className={styles.tabs} role="tablist" aria-label={_t("room_list|activity_view|tabs_label")}>
+                <NavItem aria-controls={panelId} active={activeTabId === "all"} onClick={() => vm.onSelectTab("all")}>
+                    {_t("room_list|activity_view|tabs|all")}
+                </NavItem>
+                <NavItem
+                    aria-controls={panelId}
+                    active={activeTabId === "unread"}
+                    onClick={() => vm.onSelectTab("unread")}
+                >
+                    {_t("room_list|activity_view|tabs|unread")}
+                </NavItem>
+            </NavBar>
             <Flex
                 role="listbox"
                 aria-label={_t("room_list|activity_view|filters_label")}
@@ -239,7 +260,7 @@ export function ActivityListView({ vm, renderAvatar, onKeyDown }: ActivityListVi
                     </ChatFilter>
                 ))}
             </Flex>
-            <Flex direction="column" className={listStyles.list}>
+            <Flex id={panelId} role="tabpanel" direction="column" className={listStyles.list}>
                 {body}
             </Flex>
         </Flex>

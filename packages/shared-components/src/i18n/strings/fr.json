@@ -188,6 +188,13 @@
             "video_call": "Ouvrir le salon %(roomName)s contenant un appel vidéo",
             "voice_call": "Ouvrir le salon %(roomName)s, appel vocal en cours."
         },
+        "activity_view": {
+            "tabs": {
+                "all": "Tous",
+                "unread": "Non lus"
+            },
+            "tabs_label": "État de lecture"
+        },
         "appearance": "Apparence",
         "chat_moved": "La conversation a été déplacée",
         "collapse_all_sections": "Réduire toutes les sections",

@@ -23,6 +23,7 @@ import { noUnsafeEventProps } from "matrix-js-sdk/src/utils";
 import {
     BaseViewModel,
     type ActivityFilterId,
+    type ActivityTabId,
     type ActivityListItem,
     type ActivityListViewModel as ActivityListViewModelInterface,
     type ActivityListViewSnapshot,
@@ -64,7 +65,7 @@ export class ActivityListViewModel
     private groups = new Map<string, ClassifiedActivity[]>();
 
     public constructor(props: Props) {
-        super(props, { items: [], isLoading: false, activeFilterId: undefined });
+        super(props, { items: [], isLoading: false, activeTabId: "all", activeFilterId: undefined });
         this.timelineSet = props.client.getNotifTimelineSet();
         const { client } = props;
         client.on(RoomEvent.Timeline, this.onTimeline);
@@ -124,13 +125,13 @@ export class ActivityListViewModel
 
     private readonly update = (): void => {
         const { client } = this.props;
-        const { activeFilterId } = this.snapshot.current;
+        const { activeTabId, activeFilterId } = this.snapshot.current;
         const events = [...(this.timelineSet?.getLiveTimeline().getEvents() ?? []), ...this.reactions.values()]
             .filter((ev) => ev.getId() && ev.getRoomId() && !ev.isRedacted())
             .sort((a, b) => b.getTs() - a.getTs());
         const notifications = events
             .map((ev) => classifyActivity(client, ev))
-            .filter((notification) => matchesFilter(notification, activeFilterId));
+            .filter((notification) => matchesFilter(notification, activeTabId, activeFilterId));
 
         const showTwelveHour = SettingsStore.getValue("showTwelveHourTimestamps");
         const groups = groupConsecutive(notifications);
@@ -162,6 +163,11 @@ export class ActivityListViewModel
             count: group.length,
         };
     }
+
+    public onSelectTab = (tabId: ActivityTabId): void => {
+        this.snapshot.merge({ activeTabId: tabId });
+        this.update();
+    };
 
     public onToggleFilter = (filterId: ActivityFilterId): void => {
         const { activeFilterId } = this.snapshot.current;

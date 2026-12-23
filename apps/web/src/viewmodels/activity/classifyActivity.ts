@@ -6,7 +6,7 @@
  */
 
 import { EventType, type MatrixClient, type MatrixEvent, RelationType } from "matrix-js-sdk/src/matrix";
-import { type ActivityFilterId, type ActivityKind } from "@element-hq/web-shared-components";
+import { type ActivityFilterId, type ActivityKind, type ActivityTabId } from "@element-hq/web-shared-components";
 
 /**
  * An activity, a notification or a reaction to one of the user's messages, and what it is about.
@@ -78,14 +78,17 @@ export function classifyActivity(client: MatrixClient, event: MatrixEvent): Clas
 }
 
 /**
- * Whether an activity is shown when the given filter is active.
+ * Whether an activity is shown in the given tab when the given filter is active.
  */
-export function matchesFilter(notification: ClassifiedActivity, filterId?: ActivityFilterId): boolean {
+export function matchesFilter(
+    notification: ClassifiedActivity,
+    tabId: ActivityTabId,
+    filterId?: ActivityFilterId,
+): boolean {
+    if (tabId === "unread" && !notification.isUnread) return false;
     switch (filterId) {
         case undefined:
             return true;
-        case "unread":
-            return notification.isUnread;
         case "mentions":
             return notification.isMention;
         case "threads":
