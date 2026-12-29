@@ -119,6 +119,10 @@ async function start(): Promise<void> {
         showIncompatibleBrowser,
         _t,
         extractErrorMessageFromError,
+        handleMatrixUriAtStartup,
+        leaveRelayTab,
+        leaveRelayTabAfterMessage,
+        showLinkOpenedInOtherTab,
     } = await import(
         /* webpackChunkName: "init" */
         /* webpackPreload: true */
@@ -130,6 +134,10 @@ async function start(): Promise<void> {
     try {
         // give rageshake a chance to load/fail, we don't actually assert rageshake loads, we allow it to fail if no IDB
         await settled(rageshakePromise);
+
+        // This may change the location, so do it before parsing it
+        const openedInOtherTab = await handleMatrixUriAtStartup();
+        if (openedInOtherTab?.userInformed) await leaveRelayTab();
 
         const parsedUrl = parseAppUrl(window.location);
 
@@ -166,6 +174,13 @@ async function start(): Promise<void> {
         const loadThemePromise = loadTheme();
         // await things settling so that any errors we have to render have features like i18n running
         await settled(loadThemePromise, loadLanguagePromise);
+
+        if (openedInOtherTab) {
+            // Either the browser did not let us leave this tab, or the other one could not notify the user
+            await showLinkOpenedInOtherTab();
+            if (!openedInOtherTab.userInformed) await leaveRelayTabAfterMessage();
+            return;
+        }
 
         const loadPluginsPromise = loadPlugins();
         await settled(loadPluginsPromise);

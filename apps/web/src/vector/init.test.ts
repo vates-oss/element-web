@@ -14,7 +14,7 @@ import fetchMock from "@fetch-mock/vitest";
 import { waitFor, screen } from "test-utils-rtl";
 import { mockPlatformPeg, unmockPlatformPeg } from "test-utils/platform.ts";
 
-import { loadApp, logAppVersion, showError, showIncompatibleBrowser } from "./init.tsx";
+import { loadApp, logAppVersion, showError, showIncompatibleBrowser, showLinkOpenedInOtherTab } from "./init.tsx";
 import SdkConfig from "../SdkConfig.ts";
 import MatrixChat from "../components/structures/MatrixChat.tsx";
 import { parseAppUrl } from "./url_utils.ts";
@@ -43,6 +43,16 @@ describe("showError", () => {
         await showError("Error title", ["msg1", "msg2"]);
         await screen.findByText("Error title");
         expect(document.getElementById("matrixchat")).toMatchSnapshot();
+    });
+});
+
+describe("showLinkOpenedInOtherTab", () => {
+    beforeEach(setUpMatrixChatDiv);
+
+    it("tells the user that they can close the tab", async () => {
+        await showLinkOpenedInOtherTab();
+        await screen.findByText("The link was opened in your Element tab");
+        expect(screen.getByText("You can close this tab.")).toBeInTheDocument();
     });
 });
 

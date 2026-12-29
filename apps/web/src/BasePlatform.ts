@@ -265,6 +265,20 @@ export default abstract class BasePlatform {
     }
 
     /**
+     * Returns true if the platform can ask the browser to open `matrix:` links in the app, otherwise false.
+     */
+    public supportsMatrixUriHandler(): boolean {
+        return false;
+    }
+
+    /**
+     * Ask the browser to open `matrix:` links in the app. The browser asks the user to confirm.
+     */
+    public registerMatrixUriHandler(): void {
+        throw new Error("Unimplemented");
+    }
+
+    /**
      * Returns a promise that resolves to a string representing the current version of the application.
      */
     public abstract getAppVersion(): Promise<string>;

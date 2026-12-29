@@ -11,6 +11,7 @@ Please see LICENSE files in the repository root for full details.
 import { logger } from "matrix-js-sdk/src/logger";
 import { type QueryDict } from "matrix-js-sdk/src/utils";
 
+import { getMatrixUriFromLocation, matrixUriToHash } from "./matrixUri";
 import { parseQsFromFragment, searchParamsToQueryDict } from "./url_utils";
 
 // The hashes we have set whose hashchange events have not fired yet, oldest first, encoded as the browser does.
@@ -31,7 +32,7 @@ export function getScreenFromLocation(location: Location | URL): IScreen {
 
 // Here, we do some crude URL analysis to allow
 // deep-linking.
-function routeUrl(location: Location | URL): void {
+export function routeUrl(location: Location | URL): void {
     if (!window.matrixChat) return;
 
     logger.log("Routing URL ", location.href);
@@ -58,6 +59,15 @@ function onHashChange(ev: HashChangeEvent): void {
         pendingLocationHashes = pendingLocationHashes.slice(pendingIndex + 1);
         return;
     }
+
+    const matrixUri = getMatrixUriFromLocation(location);
+    if (matrixUri !== undefined) {
+        // The browser opened a matrix: link in this tab. Replace it with the screen for the link, which we then route,
+        // so that it does not stay in the history.
+        window.location.replace(matrixUriToHash(matrixUri) ?? "#/home");
+        return;
+    }
+
     routeUrl(location);
 }
 

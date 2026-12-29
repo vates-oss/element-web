@@ -61,6 +61,30 @@ describe("PreferencesUserSettingsTab", () => {
         expect(reloadStub).toHaveBeenCalled();
     });
 
+    it("should let the user open matrix: links in the app when the platform supports it", async () => {
+        const registerMatrixUriHandler = vi.fn();
+        const requestNotificationPermission = vi.fn().mockResolvedValue("granted");
+        const maySendNotifications = vi.fn().mockReturnValue(false);
+        mockPlatformPeg({
+            supportsMatrixUriHandler: () => true,
+            registerMatrixUriHandler,
+            supportsNotifications: () => true,
+            maySendNotifications,
+            requestNotificationPermission,
+        });
+
+        renderTab();
+        await userEvent.click(screen.getByRole("button", { name: "Open Matrix links in Element" }));
+        expect(registerMatrixUriHandler).toHaveBeenCalledTimes(1);
+        expect(requestNotificationPermission).toHaveBeenCalledTimes(1);
+
+        // Do not ask for a permission we already have
+        maySendNotifications.mockReturnValue(true);
+        await userEvent.click(screen.getByRole("button", { name: "Open Matrix links in Element" }));
+        expect(registerMatrixUriHandler).toHaveBeenCalledTimes(2);
+        expect(requestNotificationPermission).toHaveBeenCalledTimes(1);
+    });
+
     it("should search and select a user timezone", async () => {
         renderTab();
 

@@ -22,6 +22,8 @@ import { GenericToast } from "@element-hq/web-shared-components";
 import SdkConfig from "../../SdkConfig.ts";
 import type { ActionPayload } from "../../dispatcher/payloads.ts";
 import * as SessionLock from "../../utils/SessionLock.ts";
+import { getMatrixUriHandlerUrl } from "../matrixUri.ts";
+import { listenForRelayedMatrixUris } from "../matrixUriRelay.ts";
 
 const POKE_RATE_MS = 10 * 60 * 1000; // 10 min
 
@@ -39,6 +41,7 @@ export default class WebPlatform extends BasePlatform {
     private static readonly VERSION = process.env.VERSION!; // baked in by Webpack
     private readonly registerServiceWorkerPromise: Promise<void>;
     private updateCheckInterval?: number;
+    private stopListeningForMatrixUris?: () => void;
 
     public constructor() {
         super();
@@ -200,6 +203,7 @@ export default class WebPlatform extends BasePlatform {
     public destroy(): void {
         super.destroy();
         clearInterval(this.updateCheckInterval);
+        this.stopListeningForMatrixUris?.();
     }
 
     public async canSelfUpdate(): Promise<boolean> {
@@ -285,6 +289,23 @@ export default class WebPlatform extends BasePlatform {
     }
 
     public async getSessionLock(onNewInstance: () => Promise<void>): Promise<boolean> {
-        return SessionLock.getSessionLock(onNewInstance);
+        const acquired = await SessionLock.getSessionLock(async () => {
+            this.stopListeningForMatrixUris?.();
+            await onNewInstance();
+        });
+        if (acquired) {
+            this.stopListeningForMatrixUris?.();
+            this.stopListeningForMatrixUris = listenForRelayedMatrixUris();
+        }
+        return acquired;
+    }
+
+    public supportsMatrixUriHandler(): boolean {
+        // Not available in Safari, nor in insecure contexts
+        return typeof navigator.registerProtocolHandler === "function";
+    }
+
+    public registerMatrixUriHandler(): void {
+        navigator.registerProtocolHandler("matrix", getMatrixUriHandlerUrl(window.location));
     }
 }

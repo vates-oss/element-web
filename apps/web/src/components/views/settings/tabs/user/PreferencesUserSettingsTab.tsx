@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type ChangeEvent, type JSX, type ReactElement, useCallback, useEffect, useState } from "react";
-import { SettingsToggleInput } from "@vector-im/compound-web";
+import { Button, SettingsToggleInput } from "@vector-im/compound-web";
 import { type EmptyObject } from "matrix-js-sdk/src/matrix";
 
 import { type NonEmptyArray } from "../../../../../@types/common";
@@ -239,6 +239,16 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
         });
     };
 
+    private onOpenMatrixLinksClicked = (): void => {
+        const platform = PlatformPeg.get();
+        if (!platform) return;
+        platform.registerMatrixUriHandler();
+        // We notify the user when a link opens in a tab which is already running the app
+        if (platform.supportsNotifications() && !platform.maySendNotifications()) {
+            void platform.requestNotificationPermission();
+        }
+    };
+
     public render(): React.ReactNode {
         const browserTimezoneLabel: string = _t("settings|preferences|default_timezone", {
             timezone: TimezoneHandler.shortBrowserTimezone(),
@@ -272,6 +282,17 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                                 level={SettingLevel.PLATFORM}
                                 hideIfCannotSet
                             />
+                        </SettingsSubsection>
+                    )}
+
+                    {PlatformPeg.get()?.supportsMatrixUriHandler() && (
+                        <SettingsSubsection
+                            heading={_t("settings|preferences|matrix_links_heading")}
+                            description={_t("settings|preferences|matrix_links_description", { brand })}
+                        >
+                            <Button kind="secondary" size="md" onClick={this.onOpenMatrixLinksClicked}>
+                                {_t("settings|preferences|matrix_links_button", { brand })}
+                            </Button>
                         </SettingsSubsection>
                     )}
 

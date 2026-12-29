@@ -247,6 +247,18 @@ describe("hash changes", () => {
         expect(shownScreens()).toEqual(["room/!a:s", "room/!b:s", "room/!a:s"]);
     });
 
+    it.each([
+        ["matrix:r/room:s", "#/room/#room:s", "room/#room:s"],
+        ["matrix:nope", "#/home", "home"],
+    ])("replaces the hash for the link %s opened by the browser with %s", (uri, hash, screen) => {
+        browser.navigate(`#/matrix-uri?uri=${encodeURIComponent(uri)}`);
+        browser.flush();
+        expect(browser.location.replace).toHaveBeenCalledWith(hash);
+
+        browser.flush();
+        expect(shownScreens()).toEqual([screen]);
+    });
+
     it("routes a hash with a malformed percent-encoding", () => {
         browser.navigate("#/room/%E0%A4%A");
         browser.flush();
