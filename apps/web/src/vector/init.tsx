@@ -28,6 +28,7 @@ import WebPlatform from "./platform/WebPlatform";
 import { initRageshake, initRageshakeStore } from "./rageshakesetup";
 import { ModuleApi } from "../modules/Api.ts";
 import { type URLParams } from "./url_utils.ts";
+import { _t } from "../languageHandler";
 
 export const rageshakePromise = initRageshake();
 
@@ -148,6 +149,16 @@ export async function showError(title: string, messages?: string[]): Promise<voi
     );
 }
 
+/**
+ * Tell the user that the link they followed was opened in another tab, and that they can close this one.
+ */
+export async function showLinkOpenedInOtherTab(): Promise<void> {
+    const { brand } = SdkConfig.get();
+    await showError(_t("matrix_uri|opened_in_other_tab_title", { brand }), [
+        _t("matrix_uri|opened_in_other_tab_description"),
+    ]);
+}
+
 export async function showIncompatibleBrowser(onAccept: () => void): Promise<void> {
     const { UnsupportedBrowserView } = await import(
         /* webpackChunkName: "error-view" */
@@ -178,6 +189,8 @@ export async function loadPlugins(): Promise<void> {
     await moduleLoader.start();
 }
 
-export { _t } from "../languageHandler";
+export { _t };
+
+export { handleMatrixUriAtStartup, leaveRelayTab } from "./matrixUriRelay";
 
 export { extractErrorMessageFromError } from "../components/views/dialogs/ErrorDialog";

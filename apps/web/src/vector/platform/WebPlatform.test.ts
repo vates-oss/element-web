@@ -20,6 +20,8 @@ import WebPlatform from "./WebPlatform";
 import ToastStore from "../../stores/ToastStore.ts";
 import defaultDispatcher from "../../dispatcher/dispatcher.ts";
 import { Action } from "../../dispatcher/actions.ts";
+import * as SessionLock from "../../utils/SessionLock.ts";
+import * as MatrixUriRelay from "../matrixUriRelay.ts";
 
 describe("WebPlatform", () => {
     /** The active service worker, as resolved by `navigator.serviceWorker.ready`. */
@@ -324,6 +326,48 @@ describe("WebPlatform", () => {
         await tearDownAfterTest(new WebPlatform()).clearStorage();
         expect(sessionStorage.getItem("mx_oidc_test")).toEqual("value");
         sessionStorage.removeItem("mx_oidc_test");
+    });
+
+    describe("matrix: links", () => {
+        it("asks the browser to open them in the app", () => {
+            const registerProtocolHandler = vi.fn();
+            vi.spyOn(global, "navigator", "get").mockReturnValue({ ...navigator, registerProtocolHandler });
+            const platform = tearDownAfterTest(new WebPlatform());
+
+            expect(platform.supportsMatrixUriHandler()).toBe(true);
+            platform.registerMatrixUriHandler();
+            expect(registerProtocolHandler).toHaveBeenCalledWith(
+                "matrix",
+                expect.stringMatching(/#\/matrix-uri\?uri=%s$/),
+            );
+        });
+
+        it("are not supported when the browser has no protocol handlers", () => {
+            vi.spyOn(global, "navigator", "get").mockReturnValue({
+                ...navigator,
+                registerProtocolHandler: undefined,
+            } as unknown as Navigator);
+            expect(tearDownAfterTest(new WebPlatform()).supportsMatrixUriHandler()).toBe(false);
+        });
+
+        it("are opened by the platform holding the session lock only", async () => {
+            const stop = vi.fn();
+            const listen = vi.spyOn(MatrixUriRelay, "listenForRelayedMatrixUris").mockReturnValue(stop);
+            const getSessionLock = vi.spyOn(SessionLock, "getSessionLock").mockResolvedValue(true);
+            const onNewInstance = vi.fn();
+
+            await tearDownAfterTest(new WebPlatform()).getSessionLock(onNewInstance);
+            expect(listen).toHaveBeenCalledTimes(1);
+            expect(stop).not.toHaveBeenCalled();
+
+            await getSessionLock.mock.calls[0][0]();
+            expect(stop).toHaveBeenCalled();
+            expect(onNewInstance).toHaveBeenCalled();
+
+            getSessionLock.mockResolvedValue(false);
+            await tearDownAfterTest(new WebPlatform()).getSessionLock(onNewInstance);
+            expect(listen).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe("getOAuthCallbackUrl()", () => {

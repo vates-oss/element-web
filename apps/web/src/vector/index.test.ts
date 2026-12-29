@@ -22,6 +22,9 @@ const init = vi.hoisted(() => ({
     showIncompatibleBrowser: vi.fn().mockResolvedValue(undefined),
     _t: vi.fn((key: string) => key),
     extractErrorMessageFromError: vi.fn(),
+    handleMatrixUriAtStartup: vi.fn().mockResolvedValue(false),
+    leaveRelayTab: vi.fn().mockResolvedValue(undefined),
+    showLinkOpenedInOtherTab: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("./init", () => init);
 vi.mock("./preloadCrypto", () => ({ preloadCryptoIfLoggedIn: vi.fn() }));
@@ -77,6 +80,16 @@ describe("index", () => {
 
         await vi.waitFor(() => expect(init.loadApp).toHaveBeenCalled());
         expect(window.location.href).toBe("http://localhost/");
+    });
+
+    it("does not load the app when a matrix: link was opened in another tab", async () => {
+        init.handleMatrixUriAtStartup.mockResolvedValueOnce(true);
+
+        await startAs(DESKTOP);
+
+        await vi.waitFor(() => expect(init.showLinkOpenedInOtherTab).toHaveBeenCalled());
+        expect(init.leaveRelayTab).toHaveBeenCalled();
+        expect(init.loadApp).not.toHaveBeenCalled();
     });
 
     it("loads the app on mobile once the user has chosen to skip the mobile guide", async () => {

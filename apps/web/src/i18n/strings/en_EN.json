@@ -1710,6 +1710,12 @@
     "markdown_viewer": {
         "open": "Open Markdown"
     },
+    "matrix_uri": {
+        "notification_body": "Click here to switch to this tab.",
+        "notification_title": "Link opened in %(brand)s",
+        "opened_in_other_tab_description": "You can close this tab.",
+        "opened_in_other_tab_title": "The link was opened in your %(brand)s tab"
+    },
     "member_list": {
         "count": {
             "one": "%(count)s Member",
