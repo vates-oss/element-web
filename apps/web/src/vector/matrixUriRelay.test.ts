@@ -12,7 +12,12 @@ import { mockPlatformPeg, stubClient } from "test-utils";
 
 import { MatrixClientPeg } from "../MatrixClientPeg";
 import type MatrixChat from "../components/structures/MatrixChat";
-import { handleMatrixUriAtStartup, leaveRelayTab, listenForRelayedMatrixUris } from "./matrixUriRelay";
+import {
+    handleMatrixUriAtStartup,
+    leaveRelayTab,
+    leaveRelayTabAfterMessage,
+    listenForRelayedMatrixUris,
+} from "./matrixUriRelay";
 
 const ROOM_LINK = "#/matrix-uri?uri=" + encodeURIComponent("matrix:roomid/room:example.org?via=example.org");
 
@@ -46,14 +51,14 @@ describe("matrixUriRelay", () => {
     describe("handleMatrixUriAtStartup", () => {
         it("does nothing for other locations", async () => {
             window.history.replaceState(null, "", "/#/room/!room:example.org");
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(false);
+            await expect(handleMatrixUriAtStartup()).resolves.toBeUndefined();
             expect(window.location.hash).toBe("#/room/!room:example.org");
         });
 
         it("opens the link in the tab running the app and notifies the user", async () => {
             stopListening = listenForRelayedMatrixUris();
 
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(true);
+            await expect(handleMatrixUriAtStartup()).resolves.toEqual({ userInformed: true });
 
             expect(showScreen).toHaveBeenCalledExactlyOnceWith("room/!room:example.org", { via: "example.org" });
             expect(MockNotification).toHaveBeenCalledTimes(1);
@@ -68,7 +73,16 @@ describe("matrixUriRelay", () => {
             vi.mocked(document.hasFocus).mockReturnValue(true);
             stopListening = listenForRelayedMatrixUris();
 
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(true);
+            await expect(handleMatrixUriAtStartup()).resolves.toEqual({ userInformed: true });
+            expect(MockNotification).not.toHaveBeenCalled();
+        });
+
+        it("reports that the user was not informed when notifications are not allowed", async () => {
+            mockPlatformPeg({ supportsNotifications: () => true, maySendNotifications: () => false });
+            stopListening = listenForRelayedMatrixUris();
+
+            await expect(handleMatrixUriAtStartup()).resolves.toEqual({ userInformed: false });
+            expect(showScreen).toHaveBeenCalled();
             expect(MockNotification).not.toHaveBeenCalled();
         });
 
@@ -78,12 +92,12 @@ describe("matrixUriRelay", () => {
             });
             stopListening = listenForRelayedMatrixUris();
 
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(true);
+            await expect(handleMatrixUriAtStartup()).resolves.toEqual({ userInformed: false });
             expect(showScreen).toHaveBeenCalled();
         });
 
         it("loads the screen for the link in this tab when no other tab runs the app", async () => {
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(false);
+            await expect(handleMatrixUriAtStartup()).resolves.toBeUndefined();
             expect(window.location.hash).toBe("#/room/!room:example.org?via=example.org");
         });
 
@@ -91,20 +105,20 @@ describe("matrixUriRelay", () => {
             vi.spyOn(MatrixClientPeg, "get").mockReturnValue(null);
             stopListening = listenForRelayedMatrixUris();
 
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(false);
+            await expect(handleMatrixUriAtStartup()).resolves.toBeUndefined();
             expect(showScreen).not.toHaveBeenCalled();
         });
 
         it("stops opening links once told to", async () => {
             listenForRelayedMatrixUris()();
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(false);
+            await expect(handleMatrixUriAtStartup()).resolves.toBeUndefined();
         });
 
         it("goes home for a malformed link", async () => {
             window.history.replaceState(null, "", "/#/matrix-uri?uri=matrix%3Anope");
             stopListening = listenForRelayedMatrixUris();
 
-            await expect(handleMatrixUriAtStartup()).resolves.toBe(false);
+            await expect(handleMatrixUriAtStartup()).resolves.toBeUndefined();
             expect(window.location.hash).toBe("#/home");
         });
     });
@@ -121,6 +135,23 @@ describe("matrixUriRelay", () => {
             await leaveRelayTab();
             expect(close).toHaveBeenCalledTimes(closes);
             expect(back).toHaveBeenCalledTimes(goesBack);
+        });
+
+        it("leaves the user time to read the message", async () => {
+            vi.useFakeTimers();
+            try {
+                const close = vi.spyOn(window, "close").mockImplementation(() => {});
+                vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+
+                const left = leaveRelayTabAfterMessage();
+                await vi.advanceTimersByTimeAsync(2000);
+                expect(close).not.toHaveBeenCalled();
+                await vi.runAllTimersAsync();
+                await left;
+                expect(close).toHaveBeenCalled();
+            } finally {
+                vi.useRealTimers();
+            }
         });
     });
 });

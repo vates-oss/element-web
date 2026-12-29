@@ -191,6 +191,6 @@ export async function loadPlugins(): Promise<void> {
 
 export { _t };
 
-export { handleMatrixUriAtStartup, leaveRelayTab } from "./matrixUriRelay";
+export { handleMatrixUriAtStartup, leaveRelayTab, leaveRelayTabAfterMessage } from "./matrixUriRelay";
 
 export { extractErrorMessageFromError } from "../components/views/dialogs/ErrorDialog";

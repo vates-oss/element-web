@@ -22,7 +22,10 @@ const init = vi.hoisted(() => ({
     showIncompatibleBrowser: vi.fn().mockResolvedValue(undefined),
     _t: vi.fn((key: string) => key),
     extractErrorMessageFromError: vi.fn(),
-    handleMatrixUriAtStartup: vi.fn().mockResolvedValue(false),
+    handleMatrixUriAtStartup: vi
+        .fn<() => Promise<{ userInformed: boolean } | undefined>>()
+        .mockResolvedValue(undefined),
+    leaveRelayTabAfterMessage: vi.fn().mockResolvedValue(undefined),
     leaveRelayTab: vi.fn().mockResolvedValue(undefined),
     showLinkOpenedInOtherTab: vi.fn().mockResolvedValue(undefined),
 }));
@@ -83,12 +86,24 @@ describe("index", () => {
     });
 
     it("does not load the app when a matrix: link was opened in another tab", async () => {
-        init.handleMatrixUriAtStartup.mockResolvedValueOnce(true);
+        init.handleMatrixUriAtStartup.mockResolvedValueOnce({ userInformed: true });
 
         await startAs(DESKTOP);
 
         await vi.waitFor(() => expect(init.showLinkOpenedInOtherTab).toHaveBeenCalled());
         expect(init.leaveRelayTab).toHaveBeenCalled();
+        expect(init.leaveRelayTabAfterMessage).not.toHaveBeenCalled();
+        expect(init.loadApp).not.toHaveBeenCalled();
+    });
+
+    it("shows a message before leaving the tab when the other one could not notify the user", async () => {
+        init.handleMatrixUriAtStartup.mockResolvedValueOnce({ userInformed: false });
+
+        await startAs(DESKTOP);
+
+        await vi.waitFor(() => expect(init.leaveRelayTabAfterMessage).toHaveBeenCalled());
+        expect(init.showLinkOpenedInOtherTab).toHaveBeenCalled();
+        expect(init.leaveRelayTab).not.toHaveBeenCalled();
         expect(init.loadApp).not.toHaveBeenCalled();
     });
 

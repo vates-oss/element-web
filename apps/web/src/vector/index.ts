@@ -121,6 +121,7 @@ async function start(): Promise<void> {
         extractErrorMessageFromError,
         handleMatrixUriAtStartup,
         leaveRelayTab,
+        leaveRelayTabAfterMessage,
         showLinkOpenedInOtherTab,
     } = await import(
         /* webpackChunkName: "init" */
@@ -136,7 +137,7 @@ async function start(): Promise<void> {
 
         // This may change the location, so do it before parsing it
         const openedInOtherTab = await handleMatrixUriAtStartup();
-        if (openedInOtherTab) await leaveRelayTab();
+        if (openedInOtherTab?.userInformed) await leaveRelayTab();
 
         const parsedUrl = parseAppUrl(window.location);
 
@@ -175,8 +176,10 @@ async function start(): Promise<void> {
         await settled(loadThemePromise, loadLanguagePromise);
 
         if (openedInOtherTab) {
-            // The browser did not let us leave this tab
-            return await showLinkOpenedInOtherTab();
+            // Either the browser did not let us leave this tab, or the other one could not notify the user
+            await showLinkOpenedInOtherTab();
+            if (!openedInOtherTab.userInformed) await leaveRelayTabAfterMessage();
+            return;
         }
 
         const loadPluginsPromise = loadPlugins();
