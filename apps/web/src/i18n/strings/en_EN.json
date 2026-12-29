@@ -2822,7 +2822,7 @@
             "link_previews_description": "Shows information about links underneath messages",
             "link_previews_heading": "Link previews",
             "matrix_links_button": "Open Matrix links in %(brand)s",
-            "matrix_links_description": "Open matrix: links from other websites and apps in %(brand)s. Your browser will ask you to confirm, and you can change this later in its settings.",
+            "matrix_links_description": "Open matrix: links from other websites and apps in %(brand)s. Your browser will ask you to confirm, and to allow notifications so that you know when a link opens in a tab you already have.",
             "matrix_links_heading": "Matrix links",
             "media_heading": "Images, GIFs and videos",
             "presence_description": "Share your activity and status with others.",

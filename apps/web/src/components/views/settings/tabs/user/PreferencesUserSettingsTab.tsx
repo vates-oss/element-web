@@ -240,7 +240,13 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
     };
 
     private onOpenMatrixLinksClicked = (): void => {
-        PlatformPeg.get()?.registerMatrixUriHandler();
+        const platform = PlatformPeg.get();
+        if (!platform) return;
+        platform.registerMatrixUriHandler();
+        // We notify the user when a link opens in a tab which is already running the app
+        if (platform.supportsNotifications() && !platform.maySendNotifications()) {
+            void platform.requestNotificationPermission();
+        }
     };
 
     public render(): React.ReactNode {
