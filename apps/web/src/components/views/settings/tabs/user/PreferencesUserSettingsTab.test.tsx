@@ -61,6 +61,15 @@ describe("PreferencesUserSettingsTab", () => {
         expect(reloadStub).toHaveBeenCalled();
     });
 
+    it("should let the user open matrix: links in the app when the platform supports it", async () => {
+        const registerMatrixUriHandler = vi.fn();
+        mockPlatformPeg({ supportsMatrixUriHandler: () => true, registerMatrixUriHandler });
+
+        renderTab();
+        await userEvent.click(screen.getByRole("button", { name: "Open Matrix links in Element" }));
+        expect(registerMatrixUriHandler).toHaveBeenCalled();
+    });
+
     it("should search and select a user timezone", async () => {
         renderTab();
 
