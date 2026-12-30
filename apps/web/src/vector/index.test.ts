@@ -9,6 +9,8 @@ Please see LICENSE files in the repository root for full details.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+import indexHtml from "./index.html?raw";
+
 const init = vi.hoisted(() => ({
     rageshakePromise: Promise.resolve(),
     setupLogStorage: vi.fn().mockResolvedValue(undefined),
@@ -63,6 +65,14 @@ describe("index", () => {
         sessionStorage.clear();
         vi.restoreAllMocks();
         vi.clearAllMocks();
+    });
+
+    it("allows blob downloads from the sandboxed attachment frame in Firefox", () => {
+        const page = document.createElement("template");
+        page.innerHTML = indexHtml;
+        const policy = page.content.querySelector<HTMLMetaElement>('meta[http-equiv="Content-Security-Policy"]');
+        const directives = policy!.content.split(";").map((directive) => directive.trim().split(/\s+/));
+        expect(directives.find(([name]) => name === "frame-src")).toContain("blob:");
     });
 
     it.each([
